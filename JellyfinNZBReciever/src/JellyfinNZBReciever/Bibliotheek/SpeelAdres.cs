@@ -16,6 +16,6 @@ public static class SpeelAdres
     public static bool Klopt(string messageId, string? teken, string geheim, string? bestand = null) => geheim.Length > 0 && teken is not null
         && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(teken), Encoding.UTF8.GetBytes(Teken(Inhoud(messageId, bestand), geheim)));
 
-    private static string Teken(string messageId, string geheim) =>
+    internal static string Teken(string messageId, string geheim) =>
         Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(geheim), Encoding.UTF8.GetBytes(messageId)))[..32].ToLowerInvariant();
 }
