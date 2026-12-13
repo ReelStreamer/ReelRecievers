@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>JellyfinNZBReciever</title>
+</head>
+<body>
+<div id="nzbPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>NZBstreamer</h2>
+            <form id="nzbZoekForm" style="display:flex;gap:.5em;align-items:flex-end">
+                <div class="inputContainer" style="flex:1;margin:0"><input is="emby-input" type="text" id="nzbZoek" label="Films zoeken" /></div>
+                <button is="emby-button" type="submit" class="raised button-submit"><span>Zoeken</span></button>
+            </form>
+            <p id="nzbStatus" class="fieldDescription"></p>
+            <div id="nzbResultaten" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:1em"></div>
+
+            <h2 style="margin-top:2em">Instellingen</h2>
+            <form id="nzbForm">
+                <div class="inputContainer"><input is="emby-input" type="text" id="ServerUrl" label="Adres van NZBstreamer" />
+                    <div class="fieldDescription">Moet ook bereikbaar zijn voor apparaten die rechtstreeks afspelen.</div></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="WebAdres" label="Webadres van NZBstreamer (https)" />
+                    <div class="fieldDescription">Voor de webplayer in Jellyfin, bijvoorbeeld https://nzb.jouwdomein.nl</div></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Gebruiker" label="Gebruikersnaam" />
+                    <div class="fieldDescription">Gebruik een eigen account met de rol gebruiker.</div></div>
+                <div class="inputContainer"><input is="emby-input" type="password" id="Wachtwoord" label="Wachtwoord" /></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Filmmap" label="Map van de filmbibliotheek" />
+                    <div class="fieldDescription">Zoals Jellyfin de map ziet. Hier komen de .strm-bestanden.</div></div>
+                <button is="emby-button" type="submit" class="raised button-submit block"><span>Opslaan en verbinding testen</span></button>
+            </form>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var id = 'ea738ef7-dda3-485e-9b32-3ca31281475c';
+        var velden = ['ServerUrl', 'WebAdres', 'Gebruiker', 'Wachtwoord', 'Filmmap'];
+        var page = document.querySelector('#nzbPage');
+        var el = function (naam) { return page.querySelector('#' + naam); };
+        var meld = function (tekst) { el('nzbStatus').textContent = tekst; };
+        var url = function (pad, q) { return ApiClient.getUrl('JellyfinNZBReciever/' + pad, q); };
+        var fout = function (r) {
+            if (r && r.json) { r.json().then(function (j) { meld(j.melding || 'Mislukt.'); }, function () { meld('Mislukt.'); }); }
+            else { meld('Mislukt.'); }
+        };
+        var vraag = function (opties) { return ApiClient.ajax(Object.assign({ dataType: 'json' }, opties)); };
+
+        function poster(img, messageId) {
+            ApiClient.ajax({ type: 'GET', url: url('Poster', { id: messageId }) })
+                .then(function (r) { return r.blob(); })
+                .then(function (b) { img.src = URL.createObjectURL(b); }, function () { });
+        }
+
+        function kaart(film) {
+            var div = document.createElement('div');
+            var img = document.createElement('img');
+            img.style.cssText = 'width:100%;aspect-ratio:2/3;object-fit:cover';
+            img.alt = '';
+            var titel = document.createElement('div');
+            titel.textContent = (film.naam || film.titel) + (film.jaar ? ' (' + film.jaar + ')' : '');
+            var info = document.createElement('div');
+            info.className = 'fieldDescription';
+            info.textContent = (film.grootte / 1073741824).toFixed(1) + ' GB, ' + film.versies + ' versie(s)';
+            var knop = document.createElement('button');
+            knop.type = 'button';
+            knop.className = 'raised emby-button';
+            knop.textContent = 'Toevoegen';
+            var voegToe = function () {
+                vraag({ type: 'POST', url: url('Add'), contentType: 'application/json',
+                    data: JSON.stringify({ messageId: film.messageId, titel: film.titel }) })
+                    .then(function (r) {
+                        meld(r.melding);
+                        // Gecomprimeerde release: blijven vragen tot de download klaar is, zolang de pagina open is.
+                        if (!r.klaar && page.offsetParent) { setTimeout(voegToe, 3000); }
+                        else if (!r.klaar) { knop.disabled = false; }
+                    }, function (r) { knop.disabled = false; fout(r); });
+            };
+            knop.addEventListener('click', function () {
+                knop.disabled = true;
+                meld('Bezig met toevoegen...');
+                voegToe();
+            });
+            div.append(img, titel, info, knop);
+            poster(img, film.messageId);
+            return div;
+        }
+
+        page.addEventListener('pageshow', function () {
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] || ''; }); });
+        });
+        el('nzbForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            ApiClient.getPluginConfiguration(id).then(function (c) {
+                velden.forEach(function (v) { c[v] = el(v).value; });
+                return ApiClient.updatePluginConfiguration(id, c);
+            }).then(function () { return vraag({ type: 'GET', url: url('Test') }); })
+                .then(function (r) { meld(r.melding); }, fout);
+        });
+        el('nzbZoekForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            meld('Zoeken...');
+            vraag({ type: 'GET', url: url('Search', { q: el('nzbZoek').value, pagina: 1 }) }).then(function (r) {
+                el('nzbResultaten').replaceChildren.apply(el('nzbResultaten'), r.films.map(kaart));
+                meld(r.totaal + ' gevonden, ' + r.films.length + ' getoond.');
+            }, fout);
+        });
+    })();
+    </script>
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+using System.Collections.Generic;
+
+namespace JellyfinNZBReciever.Nzb;
+
+public sealed record Verbinding(string ServerUrl, string Gebruiker, string Wachtwoord);
+
+public sealed record Spot(string MessageId, string Titel, long Grootte, int Versies);
+
+public sealed record SpotLijst(int Totaal, List<Spot> Spots);
+
+public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar);
+
+public sealed record SpotInfo(string MessageId, FilmInfo? Info);
+
+public sealed record NzbAntwoord(string Id, string? Video);
+
+public sealed record StreamSleutel(string Sleutel);
+
+/// <summary>Fout met een melding die de beheerder mag zien.</summary>
+public sealed class NzbFout(string melding) : System.Exception(melding);
+
+public sealed record Weigering(bool WachtwoordNodig);
+
+public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid);
+
+public sealed record DownloadBestand(int Nr, string Naam);
