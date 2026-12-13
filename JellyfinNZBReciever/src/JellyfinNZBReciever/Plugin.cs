@@ -31,6 +31,9 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         {
             Name = Name,
             EmbeddedResourcePath = GetType().Namespace + ".Configuration.configPage.html",
+            // Jellyfin opent met "Settings" de eerste pagina die in het menu staat: dat moet deze zijn.
+            EnableInMainMenu = true,
+            DisplayName = "NZBstreamer instellingen",
         };
         yield return new PluginPageInfo
         {
