@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,18 +17,32 @@ public static class SpeelAdressen
 
     private static string Sleutel(string id, string? bestand) => id + "\n" + bestand;
 
-    public static bool Bekend(string id, string? bestand) => Adressen.ContainsKey(Sleutel(id, bestand));
+    /// <summary>
+    /// Het onthouden adres, mits het nog werkt. NZBstreamer kan de download intussen opgeruimd of de sleutel
+    /// ingetrokken hebben; dan vergeten we alles van deze release.
+    /// </summary>
+    public static async Task<string?> BekendAsync(NzbClient client, string id, string? bestand, CancellationToken ct)
+    {
+        if (!Adressen.TryGetValue(Sleutel(id, bestand), out var adres)) return null;
+        if (await client.LeeftAsync(adres, ct).ConfigureAwait(false)) return adres;
+        Pakketten.TryRemove(id, out _);
+        foreach (var oud in Adressen.Keys)
+        {
+            if (oud.StartsWith(id + "\n", StringComparison.Ordinal)) Adressen.TryRemove(oud, out _);
+        }
+
+        return null;
+    }
 
     /// <summary>Met magDownloaden = false wordt een release die eerst gedownload moet worden met rust gelaten.</summary>
     public static async Task<Afspelen> BepaalAsync(NzbClient client, string id, string? bestand, bool magDownloaden, CancellationToken ct)
     {
         var sleutel = Sleutel(id, bestand);
-        if (Adressen.TryGetValue(sleutel, out var bekend)) return new(bekend, string.Empty);
         var slot = Sloten.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
         await slot.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (Adressen.TryGetValue(sleutel, out bekend)) return new(bekend, string.Empty);
+            if (await BekendAsync(client, id, bestand, ct).ConfigureAwait(false) is { } bekend) return new(bekend, string.Empty);
             var nzb = await client.HaalNzbAsync(id, ct).ConfigureAwait(false);
             if (!magDownloaden && !await client.DirectTeStreamenAsync(nzb.Id, bestand, ct).ConfigureAwait(false))
             {

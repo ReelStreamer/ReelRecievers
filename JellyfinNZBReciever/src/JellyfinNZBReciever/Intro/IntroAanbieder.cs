@@ -33,9 +33,11 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
 
         try
         {
-            if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v || SpeelAdressen.Bekend(v.Id, v.Bestand)) return [];
+            if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v) return [];
             var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord);
             using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var client = new NzbClient(verbinding);
+            if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, grens.Token).ConfigureAwait(false) is not null) return [];
             var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, grens.Token).ConfigureAwait(false);
             if (stand.Klaar) return [];
             if (StatusStream.Lettertype() is null)

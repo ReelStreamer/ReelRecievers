@@ -52,6 +52,27 @@ public sealed class ClientTests
         Assert.That(uit.Adres, Is.EqualTo(verwacht is null ? null : basis + verwacht));
     }
 
+    [Test]
+    public async Task VergeetEenAdresDatNietMeerWerkt()
+    {
+        var weg = false;
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var nep = builder.Build();
+        nep.MapPost("/api/aanmelden", () => Results.Ok());
+        nep.MapPost("/api/spots/dood/nzb", () => Results.Ok(new { id = "dood" }));
+        nep.MapGet("/api/stream/dood", () => weg ? Results.NotFound() : Results.Ok());
+        nep.MapPost("/api/sleutels/stream/dood", () => Results.Ok(new { sleutel = "k" }));
+        await nep.StartAsync();
+        var basis = nep.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        using var client = new NzbClient(new Verbinding(basis, "u", "w"));
+
+        await SpeelAdressen.BepaalAsync(client, "dood", null, magDownloaden: true, default);
+        Assert.That(await SpeelAdressen.BekendAsync(client, "dood", null, default), Is.Not.Null);
+        weg = true;
+        Assert.That(await SpeelAdressen.BekendAsync(client, "dood", null, default), Is.Null);
+    }
+
     [TestCase("Show.S02E05.1080p.mkv", "Show S02", 2, 5)]
     [TestCase("map/show.3x07.mkv", "Show", 3, 7)]
     [TestCase("Show E04.mkv", "Show Seizoen 6", 6, 4)]

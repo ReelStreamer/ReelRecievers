@@ -56,6 +56,15 @@ public sealed partial class NzbClient
     }
 
     /// <summary>Start de download, of geeft de stand van een lopende.</summary>
+    /// <summary>Werkt een eerder gegeven streamadres nog? Alleen een duidelijke weigering telt als nee.</summary>
+    public async Task<bool> LeeftAsync(string adres, CancellationToken ct)
+    {
+        using var v = new HttpRequestMessage(HttpMethod.Get, adres);
+        v.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
+        using var r = await _http.SendAsync(v, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        return r.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.Gone);
+    }
+
     public Task<DownloadStatus> DownloadAsync(string nzbId, CancellationToken ct) =>
         VraagAsync<DownloadStatus>(HttpMethod.Post, $"/api/download/{Uri.EscapeDataString(nzbId)}?alles=true", null, ct);
 
