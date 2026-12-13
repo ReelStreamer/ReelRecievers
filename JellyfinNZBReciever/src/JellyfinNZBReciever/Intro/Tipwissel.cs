@@ -9,14 +9,14 @@ namespace JellyfinNZBReciever.Intro;
 public sealed record Tip(string Titel, string Soort, string? Beschrijving, byte[]? Poster);
 
 /// <summary>
-/// Wisselt bij lang wachten het voortgangsbeeld af met bioscooptips: tien seconden voortgang, tien seconden een film.
+/// Wisselt bij lang wachten het voortgangsbeeld af met bioscooptips: één seconde voortgang, tien seconden een film.
 /// </summary>
 public sealed class Tipwissel(Tekenaar tekenaar, Func<CancellationToken, Task<IReadOnlyList<Tip>>>? haal)
 {
-    private static readonly TimeSpan Blok = TimeSpan.FromSeconds(10);
+    private const double Voortgang = 1, Film = 10;
     private Task<IReadOnlyList<Tip>>? _vraag;
     private byte[]? _plaatje;
-    private (long Blok, Stand? Stand) _getekend;
+    private (long Ronde, Stand? Stand) _getekend;
 
     /// <summary>Het beeld met een tip, of null als nu de voortgang aan de beurt is.</summary>
     public byte[]? Beeld(Stand stand, TimeSpan verstreken, CancellationToken ct)
@@ -25,12 +25,12 @@ public sealed class Tipwissel(Tekenaar tekenaar, Func<CancellationToken, Task<IR
         // Net als de webplayer: alleen als het nog minstens twee minuten duurt.
         if (_vraag is null && Rest(stand) >= 120) _vraag = haal(ct);
         if (_vraag is not { IsCompletedSuccessfully: true } || _vraag.Result.Count == 0) return null;
-        var blok = verstreken.Ticks / Blok.Ticks;
-        if (blok % 2 == 0) return null;
-        if (_getekend != (blok, stand))
+        var ronde = (long)(verstreken.TotalSeconds / (Voortgang + Film));
+        if (verstreken.TotalSeconds % (Voortgang + Film) < Voortgang) return null;
+        if (_getekend != (ronde, stand))
         {
-            _plaatje = tekenaar.TekenTip(_vraag.Result[(int)(blok / 2 % _vraag.Result.Count)], stand);
-            _getekend = (blok, stand);
+            _plaatje = tekenaar.TekenTip(_vraag.Result[(int)(ronde % _vraag.Result.Count)], stand);
+            _getekend = (ronde, stand);
         }
 
         return _plaatje;
