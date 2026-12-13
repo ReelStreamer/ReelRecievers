@@ -31,6 +31,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Een film alvast voorbereiden zodra zijn pagina wordt geopend.</summary>
     public bool Voorbereiden { get; set; } = true;
 
+    /// <summary>De download afbreken en wissen als iemand het wachtscherm verlaat voordat de film klaar is.</summary>
+    public bool StopDownloaden { get; set; }
+
     /// <summary>Hoeveel series hoogstens (nieuwste eerst); 0 = alles.</summary>
     public int MaxSeries { get; set; } = 100;
 

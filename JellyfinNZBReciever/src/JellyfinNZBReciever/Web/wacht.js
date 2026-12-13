@@ -3,6 +3,9 @@
     'use strict';
     var SLEUTEL = 'nzbstreamer.trailers.gezien';
     var STAPPEN = [['downloaden', 'Downloaden'], ['herstellen', 'Repareren'], ['uitpakken', 'Uitpakken'], ['afspelen', 'Afspelen']];
+    var LADEN = 'Laden… De eerste keer leest NZBstreamer de bestanden van de release. Dat kan tot een halve minuut duren.';
+    var GECOMPRIMEERD = '⚠ Archief is gecomprimeerd: kan niet direct streamen. NZBstreamer downloadt hem eerst; daarna begint de film vanzelf.';
+    var WACHTWOORD = 'Deze NZB bevat een wachtwoord; de server probeert dat eerst automatisch.';
     var scherm, intro, trailers, nr, speler, gevraagd, bezig, gesprongen;
 
     function el(tag, stijl, tekst) {
@@ -32,10 +35,11 @@
         var poster = el('img', 'position:relative;max-height:85vh;max-width:30vw;border-radius:8px');
         var tekst = el('div', 'position:relative;width:52vw;max-height:94vh;overflow:auto');
         var titel = el('h2', 'margin:0 0 .3em'), kop = el('h3', 'margin:0 0 .8em;color:#f59e0b'), trailer = el('div'), stappen = el('div');
-        [titel, kop, trailer, stappen].forEach(function (x) { tekst.appendChild(x); });
+        var reden = el('p', 'color:#fcd34d'), slot = el('p', 'font-size:.85em');
+        [titel, kop, reden, trailer, stappen, slot].forEach(function (x) { tekst.appendChild(x); });
         root.appendChild(waas); root.appendChild(poster); root.appendChild(tekst);
         document.body.appendChild(root);
-        return { root: root, waas: waas, poster: poster, titel: titel, kop: kop, trailer: trailer, stappen: stappen };
+        return { root: root, waas: waas, poster: poster, titel: titel, kop: kop, reden: reden, trailer: trailer, stappen: stappen, slot: slot };
     }
 
     function rest(d) {
@@ -43,9 +47,28 @@
         return d.RestSeconden || Math.ceil((d.Totaal - d.Gedaan) / d.Snelheid);
     }
 
+    function gb(b) {
+        var n = b >= 10737418240 ? 1 : 2;
+        return (b / 1073741824).toLocaleString('nl-NL', { minimumFractionDigits: n, maximumFractionDigits: n }) + ' GB';
+    }
+
+    function uitleg(i, nu, d) {
+        var mist = (d && d.Ontbrekend) || 0;
+        if (i === 0) {
+            if (i === nu) return meting(d) + (mist ? ' · ' + mist + ' stukjes ontbreken' : '');
+            return i < nu && d && d.Grootte ? gb(d.Grootte) : '';
+        }
+        if (i === 1) {
+            if (d && d.Fase === 'herstellen') return (mist ? mist + ' stukjes · ' : '') + 'PAR2 herstellen';
+            if (i < nu) return mist ? 'hersteld' : 'niet nodig';
+            if (d && d.Fase === 'downloaden') return mist ? 'nodig: ' + mist + ' stukjes ontbreken' : 'tot nu toe niet nodig (0 stukjes ontbreken)';
+            return 'alleen als er stukjes ontbreken';
+        }
+        return i === 2 && i === nu ? meting(d) : '';
+    }
+
     function meting(d) {
         if (!d || !d.Totaal) return '';
-        var gb = function (b) { return (b / 1073741824).toLocaleString('nl-NL', { maximumFractionDigits: 2 }) + ' GB'; };
         var delen = [gb(d.Gedaan) + ' / ' + gb(d.Totaal)], s = rest(d);
         if (d.Snelheid) delen.push(Math.round(d.Snelheid / 1048576) + ' MB/s');
         if (s) delen.push('nog ' + (s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s'));
@@ -54,21 +77,24 @@
 
     function toon(s) {
         if (!scherm) scherm = bouw();
-        var poster = ApiClient.getUrl('Items/' + s.film + '/Images/Primary', { maxHeight: 900 });
-        if (scherm.poster.getAttribute('src') !== poster) {
+        var poster = s.film ? ApiClient.getUrl('Items/' + s.film + '/Images/Primary', { maxHeight: 900 }) : null;
+        scherm.poster.style.display = poster ? '' : 'none';
+        if (poster && scherm.poster.getAttribute('src') !== poster) {
             scherm.poster.src = poster;
             scherm.waas.style.backgroundImage = 'url("' + poster + '")';
         }
-        scherm.titel.textContent = s.titel;
+        scherm.titel.textContent = s.titel || '';
         scherm.kop.textContent = s.Mislukt ? 'Helaas…' : s.Klaar ? 'De film start' : 'Wordt voorbereid…';
         var d = s.Detail, fase = d && d.Fase === 'wachten' ? 'downloaden' : d && d.Fase;
         var nu = s.Klaar ? 3 : STAPPEN.map(function (x) { return x[0]; }).indexOf(fase);
+        scherm.reden.textContent = d && !s.Klaar ? GECOMPRIMEERD : '';
+        scherm.slot.textContent = s.Wachtwoord && !s.Klaar ? WACHTWOORD : '';
         scherm.stappen.textContent = '';
         if (nu < 0) { scherm.stappen.appendChild(el('p', '', s.Regel)); return; }
         STAPPEN.forEach(function (stap, i) {
             var kleur = i < nu ? '#4ade80' : i === nu ? '#f59e0b' : '#6b7280';
             var rij = el('div', 'margin:.45em 0;color:' + kleur, (i < nu ? '✔ ' : i === nu ? '● ' : '○ ') + stap[1]);
-            var erbij = i === nu && i < 3 ? meting(d) : i === 1 && i < nu && d && !d.Ontbrekend ? 'niet nodig' : '';
+            var erbij = uitleg(i, nu, d);
             if (erbij) rij.appendChild(el('span', 'color:#d1d5db', ' — ' + erbij));
             if (i === nu && d && d.Totaal) {
                 var balk = el('div', 'height:8px;border-radius:4px;background:#334155;margin-top:.4em');
@@ -133,7 +159,7 @@
         ApiClient.getSessions({ deviceId: ApiClient.deviceId() }).then(function (sessies) {
             var item = sessies[0] && sessies[0].NowPlayingItem;
             if (!item || item.Name !== 'Wordt voorbereid' || location.hash.indexOf('video') < 0) { weg(); return null; }
-            if (intro !== item.Id) { weg(); intro = item.Id; trailers = null; nr = 0; gevraagd = false; }
+            if (intro !== item.Id) { weg(); intro = item.Id; trailers = null; nr = 0; gevraagd = false; toon({ Regel: LADEN }); }
             var id = intro;
             return api('Wacht/' + id).then(function (s) {
                 if (intro !== id) return;

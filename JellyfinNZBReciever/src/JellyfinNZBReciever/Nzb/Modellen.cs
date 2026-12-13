@@ -12,7 +12,7 @@ public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar, string? Over
 
 public sealed record SpotInfo(string MessageId, FilmInfo? Info);
 
-public sealed record NzbAntwoord(string Id, string? Video);
+public sealed record NzbAntwoord(string Id, string? Video, bool Wachtwoord = false);
 
 public sealed record StreamSleutel(string Sleutel);
 
@@ -21,7 +21,7 @@ public sealed class NzbFout(string melding) : System.Exception(melding);
 
 public sealed record Weigering(bool WachtwoordNodig);
 
-public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid, int Ontbrekend = 0, long? RestSeconden = null);
+public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid, int Ontbrekend = 0, long? RestSeconden = null, long Grootte = 0);
 
 public sealed record DownloadBestand(int Nr, string Naam);
 

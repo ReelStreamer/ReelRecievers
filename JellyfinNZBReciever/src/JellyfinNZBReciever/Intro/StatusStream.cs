@@ -8,12 +8,12 @@ using System.Threading.Tasks;
 namespace JellyfinNZBReciever.Intro;
 
 /// <summary>De stand van het voorbereiden. Klaar = de film kan beginnen; Mislukt = ophouden.</summary>
-public sealed record Stand(string Regel, bool Klaar = false, bool Mislukt = false, Nzb.DownloadStatus? Detail = null);
+public sealed record Stand(string Regel, bool Klaar = false, bool Mislukt = false, Nzb.DownloadStatus? Detail = null, bool Wachtwoord = false);
 
 /// <summary>Een live HLS-video met de voortgang. Hij eindigt zodra de film kan beginnen, dan gaat de speler door.</summary>
 public static class StatusStream
 {
-    private static readonly ConcurrentDictionary<string, bool> Lopend = new();
+    private static readonly ConcurrentDictionary<string, (CancellationTokenSource Grens, Task Werk)> Lopend = new();
     private static readonly string[] Lettertypen =
     [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -27,27 +27,36 @@ public static class StatusStream
     /// <summary>Start de video als hij nog niet loopt en wacht tot het eerste stukje er is.</summary>
     public static async Task StartAsync(string ffmpeg, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct)
     {
-        if (Lopend.TryAdd(map, true))
+        var grens = new CancellationTokenSource(TimeSpan.FromHours(1));
+        if (Lopend.TryAdd(map, (grens, Task.CompletedTask)))
         {
             if (Directory.Exists(map)) Directory.Delete(map, true);
             Directory.CreateDirectory(map);
             var proces = Process.Start(Opdracht(ffmpeg, map)) ?? throw new IOException("ffmpeg start niet.");
-            _ = Task.Run(() => VolgAsync(proces, map, beeld, stand), CancellationToken.None);
+            Lopend[map] = (grens, Task.Run(() => VolgAsync(proces, map, beeld, stand, grens), CancellationToken.None));
         }
 
         for (var i = 0; i < 100 && !File.Exists(Afspeellijst(map)); i++) await Task.Delay(100, ct).ConfigureAwait(false);
     }
 
+    /// <summary>Stopt de video en het navragen (dat de download anders weer zou starten) en gooit hem weg.</summary>
+    public static async Task StopAsync(string map)
+    {
+        if (!Lopend.TryGetValue(map, out var lopend)) return;
+        await lopend.Grens.CancelAsync().ConfigureAwait(false);
+        await lopend.Werk.ConfigureAwait(false);
+        if (Directory.Exists(map)) Directory.Delete(map, true);
+    }
+
     // Uit op 30 beelden per seconde: bij minder loopt Jellyfins bitrateberekening over (OverflowException).
     // Vijf beelden per seconde naar ffmpeg; de stand wordt elke twee seconden opnieuw gevraagd.
-    private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand)
+    private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationTokenSource grens)
     {
-        using var grens = new CancellationTokenSource(TimeSpan.FromHours(1));
         try
         {
             using var tekenaar = new Tekenaar(beeld, Lettertype()!);
             var uit = proces.StandardInput.BaseStream;
-            var plaatje = tekenaar.Teken(new("Voorbereiden…"));
+            var plaatje = tekenaar.Teken(new(Teksten.Laden));
             var vraag = stand(grens.Token);
             var klok = Stopwatch.StartNew();
             var einde = TimeSpan.MaxValue;

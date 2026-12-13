@@ -13,13 +13,15 @@ public static class Voorbereiding
 {
     public static async Task<Stand> StandAsync(Verbinding verbinding, string messageId, string? bestand, CancellationToken ct)
     {
+        var wachtwoord = false;
         try
         {
             using var client = new NzbClient(verbinding);
             var nzb = await client.HaalNzbAsync(messageId, ct).ConfigureAwait(false);
+            wachtwoord = nzb.Wachtwoord;
             if (await client.DirectTeStreamenAsync(nzb.Id, bestand, ct).ConfigureAwait(false)) return new("De film start.", Klaar: true);
             var download = await Download.VolgAsync(client, nzb.Id, ct).ConfigureAwait(false);
-            return download.Bestanden is null ? new(download.Voortgang, Detail: download.Status) : new("De film start.", Klaar: true);
+            return download.Bestanden is null ? new(download.Voortgang, Detail: download.Status, Wachtwoord: wachtwoord) : new("De film start.", Klaar: true);
         }
         catch (NzbFout e)
         {

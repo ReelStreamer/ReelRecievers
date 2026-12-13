@@ -41,15 +41,18 @@ public sealed class Tekenaar : IDisposable
         Tekst(doek, stand.Mislukt ? "Helaas…" : stand.Klaar ? "De film start" : "Wordt voorbereid…", x, 315, 30, _vet, Oranje, 1230 - x);
 
         var actief = stand.Klaar ? 3 : stand.Detail?.Fase switch { "downloaden" or "wachten" => 0, "herstellen" => 1, "uitpakken" => 2, _ => -1 };
-        var y = 368f;
+        var y = 360f;
         if (actief < 0)
         {
-            Tekst(doek, stand.Regel, x, y, 18, _gewoon, SKColors.White, 1230 - x);
+            y = Alinea(doek, stand.Regel, x, y, SKColors.White);
         }
         else
         {
+            if (!stand.Klaar) y = Alinea(doek, "⚠ " + Teksten.Gecomprimeerd, x, y, Oranje) + 10;
             for (var i = 0; i < Stappen.Length; i++) y = Stap(doek, i, actief, stand.Detail, x, y);
         }
+
+        if (stand.Wachtwoord && !stand.Klaar) Alinea(doek, Teksten.Wachtwoord, x, y + 8, SKColors.White);
 
         using var plaatje = vlak.Snapshot();
         using var data = plaatje.Encode(SKEncodedImageFormat.Jpeg, 85);
@@ -72,7 +75,8 @@ public sealed class Tekenaar : IDisposable
         }
 
         var breed = Tekst(doek, Stappen[i], x + 20, y, 18, _gewoon, kleur, 300);
-        var erbij = i == 1 && i < actief && s is { Ontbrekend: 0 } ? "— niet nodig" : i == actief && i < 3 ? "— " + Voortgang(s) : string.Empty;
+        var uitleg = Teksten.Uitleg(i, actief, s);
+        var erbij = uitleg.Length > 0 ? "— " + uitleg : string.Empty;
         Tekst(doek, erbij, x + 28 + breed, y, 18, _gewoon, new SKColor(0xD1, 0xD5, 0xDB), 1230 - x - breed - 28);
         if (i != actief || s is not { Totaal: > 0 }) return y + 34;
 
@@ -84,14 +88,17 @@ public sealed class Tekenaar : IDisposable
         return y + 52;
     }
 
-    public static string Voortgang(DownloadStatus? s)
+    // Langere meldingen over meer regels; geeft de hoogte voor wat eronder komt.
+    private float Alinea(SKCanvas doek, string tekst, float x, float y, SKColor kleur)
     {
-        if (s is not { Totaal: > 0 }) return "bezig…";
-        var nl = CultureInfo.GetCultureInfo("nl-NL");
-        var tekst = string.Create(nl, $"{s.Gedaan / 1073741824d:0.00} GB / {s.Totaal / 1073741824d:0.00} GB");
-        if (s.Snelheid <= 0) return tekst;
-        var rest = s.RestSeconden ?? (long)(Math.Max(0, s.Totaal - s.Gedaan) / s.Snelheid);
-        return tekst + string.Create(nl, $" · {s.Snelheid / 1048576:0} MB/s · nog ") + (rest >= 60 ? $"{rest / 60} min {rest % 60} s" : $"{rest} s");
+        using var font = new SKFont(_gewoon, 18);
+        foreach (var regel in Teksten.Regels(tekst, 1230 - x, t => font.MeasureText(t)))
+        {
+            Tekst(doek, regel, x, y, 18, _gewoon, kleur, 1230 - x);
+            y += 26;
+        }
+
+        return y + 8;
     }
 
     private void Achtergrond(SKCanvas doek)

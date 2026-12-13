@@ -55,7 +55,6 @@ public sealed partial class NzbClient
         return inhoud?.Bestanden.Select(b => b.Naam).ToList();
     }
 
-    /// <summary>Start de download, of geeft de stand van een lopende.</summary>
     /// <summary>Werkt een eerder gegeven streamadres nog? Alleen een duidelijke weigering telt als nee.</summary>
     public async Task<bool> LeeftAsync(string adres, CancellationToken ct)
     {
@@ -65,6 +64,21 @@ public sealed partial class NzbClient
         return r.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.Gone);
     }
 
+    /// <summary>De stand zonder iets te starten; null als er geen download is.</summary>
+    public async Task<DownloadStatus?> BestaandeDownloadAsync(string nzbId, CancellationToken ct)
+    {
+        using var r = await StuurAsync(HttpMethod.Get, $"/api/download/{Uri.EscapeDataString(nzbId)}", null, ct).ConfigureAwait(false);
+        return r.IsSuccessStatusCode ? await r.Content.ReadFromJsonAsync<DownloadStatus>(ct).ConfigureAwait(false) : null;
+    }
+
+    /// <summary>Breekt de download af en wist wat er al stond.</summary>
+    public async Task WisDownloadAsync(string nzbId, CancellationToken ct)
+    {
+        using var r = await StuurAsync(HttpMethod.Delete, $"/api/download/{Uri.EscapeDataString(nzbId)}", null, ct).ConfigureAwait(false);
+        if (!r.IsSuccessStatusCode) throw new NzbFout($"NZBstreamer kon de download niet wissen (HTTP {(int)r.StatusCode}).");
+    }
+
+    /// <summary>Start de download, of geeft de stand van een lopende.</summary>
     public Task<DownloadStatus> DownloadAsync(string nzbId, CancellationToken ct) =>
         VraagAsync<DownloadStatus>(HttpMethod.Post, $"/api/download/{Uri.EscapeDataString(nzbId)}?alles=true", null, ct);
 
