@@ -39,7 +39,7 @@ public class Voorwarmen(ILibraryManager bibliotheek, IFileSystem bestanden, ILog
     private async Task WarmAsync(Video video)
     {
         var c = Plugin.Instance?.Configuration;
-        if (c is null || await SpeelVerwijzing.LeesAsync(video.Path).ConfigureAwait(false) is not { } v) return;
+        if (c is null || !c.Voorbereiden || await SpeelVerwijzing.LeesAsync(video.Path).ConfigureAwait(false) is not { } v) return;
         await Tegelijk.WaitAsync().ConfigureAwait(false);
         try
         {

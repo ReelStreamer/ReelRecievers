@@ -39,6 +39,8 @@
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Maakt per serie een map; de afleveringen verschijnen als je de serie opent. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; NZBstreamer.</details>
                 <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxSeries" label="Maximaal aantal series" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles.</details></div>
+                <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="Voorbereiden" /><span>Voorbereiden zodra de filmpagina opent</span></label>
+                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Aan: afspelen start sneller. Ook als je alleen kijkt, wordt de NZB dan al opgehaald; er wordt niets gedownload.</details>
                 <div id="zoekBlok" style="display:none">
                     <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="DatabaseZoeken" /><span>Zelf zoeken als Meilisearch niets vindt</span></label>
                     <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Aan: vindt Meilisearch niets, dan zoekt Jellyfin ook in de database (grondiger, maar trager). Uit: sneller. Dit is een instelling van Jellyfin zelf.</details>
@@ -116,7 +118,7 @@
                 el('DatabaseZoeken').checked = s.EnableDatabaseSearchFallback;
                 el('zoekBlok').style.display = '';
             });
-            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; });
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('Voorbereiden').checked = c.Voorbereiden !== false; });
         });
         el('nzbForm').addEventListener('submit', function (e) {
             e.preventDefault();
@@ -126,6 +128,7 @@
                 c.AlleFilms = el('AlleFilms').checked;
                 c.MaxSeries = parseInt(el('MaxSeries').value, 10) || 0;
                 c.AlleSeries = el('AlleSeries').checked;
+                c.Voorbereiden = el('Voorbereiden').checked;
                 // Alleen op een Jellyfin die deze instelling kent (zie het blok hieronder).
                 if (el('zoekBlok').style.display !== 'none') {
                     ApiClient.getServerConfiguration().then(function (s) {

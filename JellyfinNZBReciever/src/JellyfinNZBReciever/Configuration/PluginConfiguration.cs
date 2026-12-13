@@ -28,6 +28,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Alle series (losse afleveringen) dagelijks in de seriebibliotheek zetten.</summary>
     public bool AlleSeries { get; set; }
 
+    /// <summary>Een film alvast voorbereiden zodra zijn pagina wordt geopend.</summary>
+    public bool Voorbereiden { get; set; } = true;
+
     /// <summary>Hoeveel series hoogstens (nieuwste eerst); 0 = alles.</summary>
     public int MaxSeries { get; set; } = 100;
 
