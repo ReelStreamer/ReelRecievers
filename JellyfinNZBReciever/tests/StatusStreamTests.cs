@@ -14,7 +14,7 @@ public sealed class StatusStreamTests
 
         var map = Path.Combine(Path.GetTempPath(), "nzbr-test-" + Guid.NewGuid().ToString("N"));
         var keer = 0;
-        await StatusStream.StartAsync(ffmpeg, map, "Test: 'film'",
+        await StatusStream.StartAsync(ffmpeg, map, new Beeld("Test: 'film'", null),
             _ => Task.FromResult(++keer < 3 ? new Stand("Downloaden 1 van 8 GB") : new Stand("De film start.", Klaar: true)), default);
 
         var lijst = StatusStream.Afspeellijst(map);

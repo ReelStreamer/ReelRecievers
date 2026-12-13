@@ -19,7 +19,7 @@ public static class Voorbereiding
             var nzb = await client.HaalNzbAsync(messageId, ct).ConfigureAwait(false);
             if (await client.DirectTeStreamenAsync(nzb.Id, bestand, ct).ConfigureAwait(false)) return new("De film start.", Klaar: true);
             var download = await Download.VolgAsync(client, nzb.Id, ct).ConfigureAwait(false);
-            return download.Bestanden is null ? new(download.Voortgang) : new("De film start.", Klaar: true);
+            return download.Bestanden is null ? new(download.Voortgang, Detail: download.Status) : new("De film start.", Klaar: true);
         }
         catch (NzbFout e)
         {

@@ -7,7 +7,7 @@ using JellyfinNZBReciever.Nzb;
 namespace JellyfinNZBReciever.Bibliotheek;
 
 /// <summary>Bestanden is null zolang de download nog loopt; Voortgang zegt dan hoe ver.</summary>
-public sealed record Stand(string? Video, IReadOnlyList<DownloadBestand>? Bestanden, string Voortgang);
+public sealed record Stand(string? Video, IReadOnlyList<DownloadBestand>? Bestanden, string Voortgang, DownloadStatus? Status = null);
 
 public static class Download
 {
@@ -18,7 +18,7 @@ public static class Download
         {
             "fout" => throw new NzbFout(status.Melding ?? "De download is mislukt."),
             "klaar" => new(status.Video, await client.BestandenAsync(nzbId, ct).ConfigureAwait(false), string.Empty),
-            _ => new(null, null, Tekst(status)),
+            _ => new(null, null, Tekst(status), status),
         };
     }
 

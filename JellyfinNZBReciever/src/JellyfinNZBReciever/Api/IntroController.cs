@@ -39,7 +39,7 @@ public class IntroController(ILibraryManager bibliotheek, IMediaEncoder encoder,
             var vers = System.IO.File.Exists(lijst) && DateTime.UtcNow - System.IO.File.GetLastWriteTimeUtc(lijst) < TimeSpan.FromSeconds(60);
             if (!vers)
             {
-                await StatusStream.StartAsync(encoder.EncoderPath, map, film.Name,
+                await StatusStream.StartAsync(encoder.EncoderPath, map, new Beeld(film.ProductionYear is { } jaar ? $"{film.Name} ({jaar})" : film.Name, film.GetImagePath(MediaBrowser.Model.Entities.ImageType.Primary, 0)),
                     stop => Voorbereiding.StandAsync(verbinding, vraag["id"]!, vraag["bestand"], stop), ct);
             }
         }

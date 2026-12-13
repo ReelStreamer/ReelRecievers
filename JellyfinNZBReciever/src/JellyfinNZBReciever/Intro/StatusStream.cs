@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace JellyfinNZBReciever.Intro;
 
 /// <summary>De stand van het voorbereiden. Klaar = de film kan beginnen; Mislukt = ophouden.</summary>
-public sealed record Stand(string Regel, bool Klaar = false, bool Mislukt = false);
+public sealed record Stand(string Regel, bool Klaar = false, bool Mislukt = false, Nzb.DownloadStatus? Detail = null);
 
 /// <summary>Een live HLS-video met de voortgang. Hij eindigt zodra de film kan beginnen, dan gaat de speler door.</summary>
 public static class StatusStream
@@ -25,49 +25,60 @@ public static class StatusStream
     public static string Afspeellijst(string map) => Path.Combine(map, "status.m3u8");
 
     /// <summary>Start de video als hij nog niet loopt en wacht tot het eerste stukje er is.</summary>
-    public static async Task StartAsync(string ffmpeg, string map, string titel, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct)
+    public static async Task StartAsync(string ffmpeg, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct)
     {
         if (Lopend.TryAdd(map, true))
         {
             if (Directory.Exists(map)) Directory.Delete(map, true);
             Directory.CreateDirectory(map);
-            await SchrijfAsync(map, "titel", titel).ConfigureAwait(false);
-            await SchrijfAsync(map, "stand", "Voorbereiden…").ConfigureAwait(false);
             var proces = Process.Start(Opdracht(ffmpeg, map)) ?? throw new IOException("ffmpeg start niet.");
-            _ = Task.Run(() => VolgAsync(proces, map, stand), CancellationToken.None);
+            _ = Task.Run(() => VolgAsync(proces, map, beeld, stand), CancellationToken.None);
         }
 
         for (var i = 0; i < 100 && !File.Exists(Afspeellijst(map)); i++) await Task.Delay(100, ct).ConfigureAwait(false);
     }
 
-    private static async Task VolgAsync(Process proces, string map, Func<CancellationToken, Task<Stand>> stand)
+    // Vijf beelden per seconde naar ffmpeg; de stand wordt elke twee seconden opnieuw gevraagd.
+    private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand)
     {
         using var grens = new CancellationTokenSource(TimeSpan.FromHours(1));
         try
         {
-            while (!proces.HasExited)
+            using var tekenaar = new Tekenaar(beeld, Lettertype()!);
+            var uit = proces.StandardInput.BaseStream;
+            var plaatje = tekenaar.Teken(new("Voorbereiden…"));
+            var vraag = stand(grens.Token);
+            var klok = Stopwatch.StartNew();
+            var einde = TimeSpan.MaxValue;
+            for (long nr = 0; !proces.HasExited && klok.Elapsed < einde; nr++)
             {
-                var nu = await stand(grens.Token).ConfigureAwait(false);
-                await SchrijfAsync(map, "stand", nu.Regel).ConfigureAwait(false);
-                if (nu.Klaar || nu.Mislukt)
+                await uit.WriteAsync(plaatje, grens.Token).ConfigureAwait(false);
+                await uit.FlushAsync(grens.Token).ConfigureAwait(false);
+                if (einde == TimeSpan.MaxValue && vraag.IsCompleted)
                 {
-                    // Even laten lezen; daarna netjes stoppen, zodat de afspeellijst een einde krijgt.
-                    await Task.Delay(TimeSpan.FromSeconds(nu.Mislukt ? 8 : 3), grens.Token).ConfigureAwait(false);
-                    break;
+                    var nu = await vraag.ConfigureAwait(false);
+                    plaatje = tekenaar.Teken(nu);
+                    // Klaar of mislukt: nog even laten lezen, dan stoppen.
+                    if (nu.Klaar || nu.Mislukt) einde = klok.Elapsed + TimeSpan.FromSeconds(nu.Mislukt ? 8 : 3);
+                    else
+                    {
+                        vraag = Later(stand, grens.Token);
+                    }
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(2), grens.Token).ConfigureAwait(false);
+                var wacht = TimeSpan.FromMilliseconds(200 * (nr + 1)) - klok.Elapsed;
+                if (wacht > TimeSpan.Zero) await Task.Delay(wacht, grens.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException)
+        catch (Exception e) when (e is OperationCanceledException or IOException)
         {
-            // Na een uur houdt het op.
+            // Na een uur houdt het op, of ffmpeg is weg.
         }
         finally
         {
             if (!proces.HasExited)
             {
-                await proces.StandardInput.WriteAsync('q').ConfigureAwait(false);
+                // Einde van de invoer: ffmpeg sluit de afspeellijst netjes af.
                 proces.StandardInput.Close();
                 if (!proces.WaitForExit(10000)) proces.Kill();
             }
@@ -77,25 +88,19 @@ public static class StatusStream
         }
     }
 
-    // drawtext herleest het bestand elk beeld; daarom in één keer vervangen.
-    private static async Task SchrijfAsync(string map, string naam, string tekst)
+    private static async Task<Stand> Later(Func<CancellationToken, Task<Stand>> stand, CancellationToken ct)
     {
-        var pad = Path.Combine(map, naam + ".txt");
-        await File.WriteAllTextAsync(pad + ".tmp", tekst).ConfigureAwait(false);
-        File.Move(pad + ".tmp", pad, true);
+        await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
+        return await stand(ct).ConfigureAwait(false);
     }
 
     private static ProcessStartInfo Opdracht(string ffmpeg, string map)
     {
         var info = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, WorkingDirectory = map };
-        var letter = Lettertype()!.Replace(":", "\\:");
-        string Tekst(string bestand, int grootte, int y) =>
-            $"drawtext=fontfile='{letter}':textfile={bestand}.txt:reload=1:expansion=none:fontcolor=white:fontsize={grootte}:x=(w-text_w)/2:y={y}";
         foreach (var a in new[]
                  {
-                     "-v", "error", "-re", "-f", "lavfi", "-i", "color=c=0x111827:s=1280x720:r=5",
-                     "-re", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-                     "-vf", Tekst("titel", 46, 250) + "," + Tekst("stand", 32, 380),
+                     "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "image2pipe", "-framerate", "5", "-c:v", "mjpeg", "-i", "pipe:0",
+                     "-re", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
                      "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-g", "10",
                      "-c:a", "aac", "-b:a", "64k",
                      "-f", "hls", "-hls_time", "2", "-hls_list_size", "0", "-hls_playlist_type", "event",
