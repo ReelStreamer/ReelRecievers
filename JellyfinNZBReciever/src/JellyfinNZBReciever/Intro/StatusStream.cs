@@ -38,6 +38,7 @@ public static class StatusStream
         for (var i = 0; i < 100 && !File.Exists(Afspeellijst(map)); i++) await Task.Delay(100, ct).ConfigureAwait(false);
     }
 
+    // Uit op 30 beelden per seconde: bij minder loopt Jellyfins bitrateberekening over (OverflowException).
     // Vijf beelden per seconde naar ffmpeg; de stand wordt elke twee seconden opnieuw gevraagd.
     private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand)
     {
@@ -101,7 +102,7 @@ public static class StatusStream
                  {
                      "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "image2pipe", "-framerate", "5", "-c:v", "mjpeg", "-i", "pipe:0",
                      "-re", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-g", "10",
+                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", "60",
                      "-c:a", "aac", "-b:a", "64k",
                      "-f", "hls", "-hls_time", "2", "-hls_list_size", "0", "-hls_playlist_type", "event",
                      "-hls_segment_filename", "deel%05d.ts", "status.m3u8",

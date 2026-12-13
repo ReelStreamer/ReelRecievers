@@ -59,7 +59,7 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
     {
         var map = Path.Combine(paden.CachePath, "nzbreciever-intro");
         Directory.CreateDirectory(map);
-        var pad = Path.Combine(map, $"{item.Id:N}.strm");
+        var pad = Path.Combine(map, $"{item.Id:N}-30.strm");
         var teken = SpeelAdres.Teken("intro:" + item.Id.ToString("N"), geheim);
         File.WriteAllText(pad, $"{jellyfin.Trim().TrimEnd('/')}/JellyfinNZBReciever/Intro/{item.Id:N}/{teken}/status.m3u8");
         if (bibliotheek.ResolvePath(bestanden.GetFileSystemInfo(pad), null, new DirectoryService(bestanden), null) is not Video video) return null;
