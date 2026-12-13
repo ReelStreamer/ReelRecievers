@@ -17,4 +17,4 @@ Series, zoeken in de gewone zoekbalk, versiekeuze, intro's en ondertitels (zoals
 
 ## Ontwikkelen
 
-`./build.ps1` bouwt, `dotnet test tests` test, `./release.sh "tekst"` publiceert.
+`dotnet test tests` test; `pwsh release.ps1` bouwt lokaal, `pwsh release.ps1 -Publiceer` brengt uit.
