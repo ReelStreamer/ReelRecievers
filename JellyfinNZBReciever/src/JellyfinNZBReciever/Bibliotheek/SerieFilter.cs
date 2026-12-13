@@ -74,7 +74,8 @@ public class Registratie : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection services, IServerApplicationHost applicationHost)
     {
         services.AddSingleton<SerieFilter>();
+        services.AddSingleton<Voorwarmen>();
         services.AddSingleton<IIntroProvider, Intro.IntroAanbieder>();
-        services.PostConfigure<MvcOptions>(o => o.Filters.AddService<SerieFilter>());
+        services.PostConfigure<MvcOptions>(o => { o.Filters.AddService<SerieFilter>(); o.Filters.AddService<Voorwarmen>(); });
     }
 }

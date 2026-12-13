@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web;
 using Jellyfin.Database.Implementations.Entities;
 using JellyfinNZBReciever.Bibliotheek;
 using JellyfinNZBReciever.Nzb;
@@ -31,13 +30,10 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
 
         try
         {
-            var adres = new Uri((await File.ReadAllTextAsync(item.Path).ConfigureAwait(false)).Trim());
-            if (!adres.AbsolutePath.EndsWith("/JellyfinNZBReciever/Speel", StringComparison.Ordinal)) return [];
-            var vraag = HttpUtility.ParseQueryString(adres.Query);
-            if (vraag["id"] is not { } id) return [];
+            if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v || SpeelAdressen.Bekend(v.Id, v.Bestand)) return [];
             var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord);
             using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            var stand = await Voorbereiding.StandAsync(verbinding, id, vraag["bestand"], grens.Token).ConfigureAwait(false);
+            var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, grens.Token).ConfigureAwait(false);
             if (stand.Klaar) return [];
             if (StatusStream.Lettertype() is null)
             {
