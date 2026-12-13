@@ -18,7 +18,7 @@ public static class SerieAdressen
 {
     private static readonly string[] Video = [".mkv", ".mp4", ".m4v", ".avi", ".ts", ".m2ts", ".webm", ".mov", ".wmv", ".mpg"];
 
-    private static bool IsVideo(string naam) =>
+    internal static bool IsVideo(string naam) =>
         Video.Contains(Path.GetExtension(naam).ToLowerInvariant()) && !SerieNamen.IsSample(naam);
 
     // Een pakket kan gemengd zijn: één gecomprimeerde aflevering betekent alles eerst downloaden.

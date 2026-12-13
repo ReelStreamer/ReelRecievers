@@ -25,6 +25,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Alle films van NZBstreamer dagelijks in de filmbibliotheek zetten.</summary>
     public bool AlleFilms { get; set; }
 
+    /// <summary>Alle series (losse afleveringen) dagelijks in de seriebibliotheek zetten.</summary>
+    public bool AlleSeries { get; set; }
+
+    /// <summary>Hoeveel series hoogstens (nieuwste eerst); 0 = alles.</summary>
+    public int MaxSeries { get; set; } = 100;
+
     /// <summary>Hoeveel films hoogstens (nieuwste eerst); 0 = alles.</summary>
     public int MaxFilms { get; set; } = 500;
 

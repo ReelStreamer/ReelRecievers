@@ -15,12 +15,16 @@ public static class AlleFilms
     public static async Task<int> VulAsync(NzbClient client, AlleFilmsOpdracht o, IProgress<double> voortgang, CancellationToken ct)
     {
         var gedaan = 0;
-        for (var pagina = 1; ; pagina++)
+        // Pagina's van 24 (zoals de zoekpagina), zodat de TMDB-vraag onder de grens van 50 blijft.
+        var paginas = Vooruit.PaginasAsync(async (pagina, stop) =>
         {
-            // Pagina's van 24 (zoals de zoekpagina), zodat de TMDB-vraag onder de grens van 50 blijft.
-            var lijst = await client.ZoekAsync(false, string.Empty, pagina, ct).ConfigureAwait(false);
-            if (lijst.Spots.Count == 0) return gedaan;
-            var info = await client.InfoAsync(lijst.Spots.Select(s => s.MessageId), ct).ConfigureAwait(false);
+            var lijst = await client.ZoekAsync(false, string.Empty, pagina, stop).ConfigureAwait(false);
+            if (lijst.Spots.Count == 0) return null;
+            var info = await client.InfoAsync(lijst.Spots.Select(s => s.MessageId), stop).ConfigureAwait(false);
+            return Tuple.Create(lijst, info);
+        }, ct);
+        await foreach (var (lijst, info) in paginas.ConfigureAwait(false))
+        {
             foreach (var spot in lijst.Spots)
             {
                 if (o.Maximum > 0 && gedaan >= o.Maximum) return gedaan;
@@ -40,5 +44,7 @@ public static class AlleFilms
             var doel = o.Maximum > 0 ? o.Maximum : Math.Max(1, lijst.Totaal);
             voortgang.Report(Math.Min(99, 100d * gedaan / doel));
         }
+
+        return gedaan;
     }
 }

@@ -30,3 +30,10 @@ public sealed record NzbInhoud(List<NzbInhoudBestand> Bestanden);
 public sealed record NzbInhoudBestand(string Naam);
 
 public sealed record OndertitelAanbod(string? Bestand, string? Taal, string Url);
+
+public sealed record SerieRij(string Sleutel, string Titel, int Afleveringen, int Spots, string MessageId);
+
+public sealed record SerieLijst(int Totaal, List<SerieRij> Series);
+
+/// <summary>Eén spot van een aflevering; een seizoenspakket heeft geen Aflevering.</summary>
+public sealed record AfleveringSpot(string MessageId, string Titel, int? Seizoen, int? Aflevering, string? Resolutie);

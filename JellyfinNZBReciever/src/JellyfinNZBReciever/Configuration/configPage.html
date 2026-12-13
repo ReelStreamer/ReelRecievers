@@ -35,6 +35,10 @@
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; NZBstreamer. Een film wordt pas bij het afspelen voorbereid.</details>
                 <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxFilms" label="Maximaal aantal films" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles; dat duurt uren.</details></div>
+                <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleSeries" /><span>Alle series in de bibliotheek zetten</span></label>
+                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Maakt per serie een map; de afleveringen verschijnen als je de serie opent. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; NZBstreamer.</details>
+                <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxSeries" label="Maximaal aantal series" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles.</details></div>
                 <div class="inputContainer"><input is="emby-input" type="text" id="JellyfinAdres" label="Adres van Jellyfin voor de spelers" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop je tv en andere apparaten Jellyfin bereiken, bijvoorbeeld http://192.168.1.20:8096.</details></div>
                 <button is="emby-button" type="submit" class="raised button-submit block"><span>Opslaan en verbinding testen</span></button>
@@ -44,7 +48,7 @@
     <script>
     (function () {
         var id = 'ea738ef7-dda3-485e-9b32-3ca31281475c';
-        var velden = ['ServerUrl', 'WebAdres', 'Gebruiker', 'Wachtwoord', 'Filmmap', 'Seriemap', 'MaxFilms', 'JellyfinAdres'];
+        var velden = ['ServerUrl', 'WebAdres', 'Gebruiker', 'Wachtwoord', 'Filmmap', 'Seriemap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres'];
         var page = document.querySelector('#nzbPage');
         var el = function (naam) { return page.querySelector('#' + naam); };
         var meld = function (tekst) { el('nzbStatus').textContent = tekst; };
@@ -103,7 +107,7 @@
         }
 
         page.addEventListener('pageshow', function () {
-            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; });
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; });
         });
         el('nzbForm').addEventListener('submit', function (e) {
             e.preventDefault();
@@ -111,6 +115,8 @@
                 velden.forEach(function (v) { c[v] = el(v).value; });
                 c.MaxFilms = parseInt(el('MaxFilms').value, 10) || 0;
                 c.AlleFilms = el('AlleFilms').checked;
+                c.MaxSeries = parseInt(el('MaxSeries').value, 10) || 0;
+                c.AlleSeries = el('AlleSeries').checked;
                 return ApiClient.updatePluginConfiguration(id, c);
             }).then(function () { return vraag({ type: 'GET', url: url('Test') }); })
                 .then(function (r) { meld(r.melding); }, fout);
