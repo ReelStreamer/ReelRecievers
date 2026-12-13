@@ -43,7 +43,7 @@ public static class SpeelAdressen
         try
         {
             if (await BekendAsync(client, id, bestand, ct).ConfigureAwait(false) is { } bekend) return new(bekend, string.Empty);
-            var nzb = await client.HaalNzbAsync(id, ct).ConfigureAwait(false);
+            var nzb = await Vervanger.KiesAsync(client, id, bestand, ct).ConfigureAwait(false);
             if (!magDownloaden && !await client.DirectTeStreamenAsync(nzb.Id, bestand, ct).ConfigureAwait(false))
             {
                 return new(null, "Moet eerst gedownload worden.");

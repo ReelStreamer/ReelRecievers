@@ -17,7 +17,7 @@ public static class Voorbereiding
         try
         {
             using var client = new NzbClient(verbinding);
-            var nzb = await client.HaalNzbAsync(messageId, ct).ConfigureAwait(false);
+            var nzb = await Vervanger.KiesAsync(client, messageId, bestand, ct).ConfigureAwait(false);
             wachtwoord = nzb.Wachtwoord;
             if (await client.DirectTeStreamenAsync(nzb.Id, bestand, ct).ConfigureAwait(false)) return new("De film start.", Klaar: true);
             var download = await Download.VolgAsync(client, nzb.Id, ct).ConfigureAwait(false);

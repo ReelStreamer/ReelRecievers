@@ -41,3 +41,8 @@ public sealed record AfleveringSpot(string MessageId, string Titel, int? Seizoen
 public sealed record Trailer(string Youtube, string Titel, string Soort);
 
 public sealed record TrailerAntwoord(List<Trailer> Trailers);
+
+public sealed record Versie(string MessageId);
+
+/// <summary>Uitslag van de steekproef; Alternatief is de beste andere versie als er gaten zijn.</summary>
+public sealed record Beschikbaarheid(bool Compleet, Versie? Alternatief = null);
