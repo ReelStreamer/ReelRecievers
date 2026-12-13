@@ -19,7 +19,7 @@ public sealed record StreamSleutel(string Sleutel);
 /// <summary>Fout met een melding die de beheerder mag zien.</summary>
 public sealed class NzbFout(string melding) : System.Exception(melding);
 
-public sealed record Weigering(bool WachtwoordNodig);
+public sealed record Weigering(bool WachtwoordNodig, string? Melding = null);
 
 public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid, int Ontbrekend = 0, long? RestSeconden = null, long Grootte = 0);
 

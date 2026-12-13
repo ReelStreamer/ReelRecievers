@@ -26,13 +26,22 @@ public sealed partial class NzbClient
             return true;
         }
 
+        var weigering = await LeesWeigeringAsync(r, ct).ConfigureAwait(false);
         if (r.StatusCode != HttpStatusCode.Conflict)
         {
-            throw new NzbFout($"NZBstreamer kan de release niet openen (HTTP {(int)r.StatusCode}).");
+            // De reden van de server ("staat niet meer op de newsserver") zegt de kijker meer dan een code.
+            throw new NzbFout(string.IsNullOrWhiteSpace(weigering?.Melding)
+                ? $"NZBstreamer kan de release niet openen (HTTP {(int)r.StatusCode})."
+                : weigering.Melding);
         }
 
-        var weigering = await r.Content.ReadFromJsonAsync<Weigering>(ct).ConfigureAwait(false);
         return weigering?.WachtwoordNodig == true ? throw new NzbFout("Deze release heeft een onbekend wachtwoord.") : false;
+    }
+
+    private static async Task<Weigering?> LeesWeigeringAsync(HttpResponseMessage r, CancellationToken ct)
+    {
+        if (r.IsSuccessStatusCode || r.Content.Headers.ContentType?.MediaType != "application/json") return null;
+        return await r.Content.ReadFromJsonAsync<Weigering>(ct).ConfigureAwait(false);
     }
 
     /// <summary>Bestandsnamen in de NZB zelf.</summary>
