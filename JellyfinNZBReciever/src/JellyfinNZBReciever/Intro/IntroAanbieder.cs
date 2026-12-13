@@ -18,6 +18,9 @@ namespace JellyfinNZBReciever.Intro;
 /// <summary>Zet vóór een nog niet speelbare film de voortgangsvideo (Jellyfins "Cinema Mode").</summary>
 public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, IApplicationPaths paden, ILogger<IntroAanbieder> log) : IIntroProvider
 {
+    /// <summary>Welke film bij welke voortgangsvideo hoort, voor het wachtscherm in de browser.</summary>
+    public static System.Collections.Concurrent.ConcurrentDictionary<Guid, Guid> Films { get; } = new();
+
     public string Name => "NZBstreamer: voorbereiden";
 
     public async Task<IEnumerable<IntroInfo>> GetIntros(BaseItem item, User user)
@@ -66,6 +69,7 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
             bibliotheek.CreateItem(video, null);
         }
 
+        Films[video.Id] = item.Id;
         return new IntroInfo { ItemId = video.Id, Path = pad };
     }
 }

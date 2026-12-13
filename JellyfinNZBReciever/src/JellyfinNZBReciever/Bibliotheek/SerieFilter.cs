@@ -75,6 +75,7 @@ public class Registratie : IPluginServiceRegistrator
     {
         services.AddSingleton<SerieFilter>();
         services.AddSingleton<Voorwarmen>();
+        services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, Web.ScriptInvoegen>();
         services.AddSingleton<IIntroProvider, Intro.IntroAanbieder>();
         services.PostConfigure<MvcOptions>(o => { o.Filters.AddService<SerieFilter>(); o.Filters.AddService<Voorwarmen>(); });
     }

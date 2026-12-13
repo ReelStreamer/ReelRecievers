@@ -17,5 +17,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Configuration\configPage.html" />
     <EmbeddedResource Include="Configuration\webPage.html" />
+    <EmbeddedResource Include="Web\wacht.js" />
   </ItemGroup>
 </Project>
