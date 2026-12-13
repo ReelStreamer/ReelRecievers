@@ -18,4 +18,19 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Map van de Jellyfin-filmbibliotheek waarin de .strm-bestanden komen.</summary>
     public string Filmmap { get; set; } = string.Empty;
+
+    /// <summary>Map van de Jellyfin-seriebibliotheek (Shows).</summary>
+    public string Seriemap { get; set; } = string.Empty;
+
+    /// <summary>Alle films van NZBstreamer dagelijks in de filmbibliotheek zetten.</summary>
+    public bool AlleFilms { get; set; }
+
+    /// <summary>Hoeveel films hoogstens (nieuwste eerst); 0 = alles.</summary>
+    public int MaxFilms { get; set; } = 500;
+
+    /// <summary>Adres van Jellyfin zoals de spelers het bereiken.</summary>
+    public string JellyfinAdres { get; set; } = string.Empty;
+
+    /// <summary>Waarmee de speeladressen ondertekend worden; eenmalig aangemaakt.</summary>
+    public string Geheim { get; set; } = string.Empty;
 }

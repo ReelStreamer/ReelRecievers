@@ -8,7 +8,7 @@ using JellyfinNZBReciever.Nzb;
 
 namespace JellyfinNZBReciever.Bibliotheek;
 
-/// <summary>Zet een film als map met .strm in de Jellyfin-bibliotheek.</summary>
+/// <summary>Schrijft .strm-bestanden met veilige namen.</summary>
 public static class StrmSchrijver
 {
     private const string Verboden = "<>:\"/\\|?*";
@@ -25,14 +25,14 @@ public static class StrmSchrijver
         return $"{naam}{jaar} [tmdbid-{info.TmdbId}]";
     }
 
-    public static async Task<string> SchrijfAsync(string filmmap, string naam, string adres, CancellationToken ct)
+    public static async Task<string> SchrijfAsync(string bibliotheek, string submap, string naam, string adres, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(filmmap) || !Directory.Exists(filmmap))
+        if (string.IsNullOrWhiteSpace(bibliotheek) || !Directory.Exists(bibliotheek))
         {
-            throw new NzbFout("De filmmap is niet ingesteld of bestaat niet.");
+            throw new NzbFout("De map voor deze soort is niet ingesteld of bestaat niet.");
         }
 
-        var map = Directory.CreateDirectory(Path.Combine(filmmap, naam)).FullName;
+        var map = Directory.CreateDirectory(Path.Combine(bibliotheek, submap)).FullName;
         var bestand = Path.Combine(map, naam + ".strm");
         await File.WriteAllTextAsync(bestand, adres, ct).ConfigureAwait(false);
         return bestand;

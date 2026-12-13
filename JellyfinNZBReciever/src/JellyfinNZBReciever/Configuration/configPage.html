@@ -5,12 +5,13 @@
     <title>JellyfinNZBReciever</title>
 </head>
 <body>
-<div id="nzbPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+<div id="nzbPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
     <div data-role="content">
         <div class="content-primary">
             <h2>NZBstreamer</h2>
             <form id="nzbZoekForm" style="display:flex;gap:.5em;align-items:flex-end">
-                <div class="inputContainer" style="flex:1;margin:0"><input is="emby-input" type="text" id="nzbZoek" label="Films zoeken" /></div>
+                <div class="inputContainer" style="flex:1;margin:0"><input is="emby-input" type="text" id="nzbZoek" label="Zoeken" /></div>
+                <div class="selectContainer" style="margin:0"><select is="emby-select" id="nzbSoort" label="Soort"><option value="film">Films</option><option value="serie">Series</option></select></div>
                 <button is="emby-button" type="submit" class="raised button-submit"><span>Zoeken</span></button>
             </form>
             <p id="nzbStatus" class="fieldDescription"></p>
@@ -18,15 +19,24 @@
 
             <h2 style="margin-top:2em">Instellingen</h2>
             <form id="nzbForm">
-                <div class="inputContainer"><input is="emby-input" type="text" id="ServerUrl" label="Adres van NZBstreamer" />
-                    <div class="fieldDescription">Moet ook bereikbaar zijn voor apparaten die rechtstreeks afspelen.</div></div>
-                <div class="inputContainer"><input is="emby-input" type="text" id="WebAdres" label="Webadres van NZBstreamer (https)" />
-                    <div class="fieldDescription">Voor de webplayer in Jellyfin, bijvoorbeeld https://nzb.jouwdomein.nl</div></div>
-                <div class="inputContainer"><input is="emby-input" type="text" id="Gebruiker" label="Gebruikersnaam" />
-                    <div class="fieldDescription">Gebruik een eigen account met de rol gebruiker.</div></div>
-                <div class="inputContainer"><input is="emby-input" type="password" id="Wachtwoord" label="Wachtwoord" /></div>
-                <div class="inputContainer"><input is="emby-input" type="text" id="Filmmap" label="Map van de filmbibliotheek" />
-                    <div class="fieldDescription">Zoals Jellyfin de map ziet. Hier komen de .strm-bestanden.</div></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="ServerUrl" label="Adres van NZBstreamer (intern)" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop de Jellyfin-server NZBstreamer bereikt, bijvoorbeeld http://192.168.1.10:8100. Dit adres komt ook in de .strm-bestanden, dus apparaten die rechtstreeks afspelen moeten het kunnen bereiken.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="WebAdres" label="Webadres van NZBstreamer (https)" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres dat je in de browser gebruikt, bijvoorbeeld https://nzb.jouwdomein.nl. Alleen nodig voor de webplayer in het menu NZBstreamer. Liefst op hetzelfde hoofddomein als Jellyfin.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Gebruiker" label="NZBstreamer-gebruikersnaam" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een account van NZBstreamer, niet van Jellyfin. Maak daar bij voorkeur een eigen gebruiker met de rol gebruiker.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="password" id="Wachtwoord" label="NZBstreamer-wachtwoord" autocomplete="new-password" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het wachtwoord van dat NZBstreamer-account, niet dat van Jellyfin. Het wordt leesbaar bewaard in de configuratie van Jellyfin.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Filmmap" label="Map van de filmbibliotheek in Jellyfin" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een map op de Jellyfin-server die als filmbibliotheek is toegevoegd en waarin Jellyfin mag schrijven, bijvoorbeeld /srv/media/nzbfilms. Hier komen de .strm-bestanden.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Seriemap" label="Map van de seriebibliotheek in Jellyfin" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een andere map dan die van de films, in Jellyfin toegevoegd als bibliotheek van het type Shows, bijvoorbeeld /srv/media/nzbseries.</details></div>
+                <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleFilms" /><span>Alle films in de bibliotheek zetten</span></label>
+                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; NZBstreamer. Een film wordt pas bij het afspelen voorbereid.</details>
+                <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxFilms" label="Maximaal aantal films" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles; dat duurt uren.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="JellyfinAdres" label="Adres van Jellyfin voor de spelers" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop je tv en andere apparaten Jellyfin bereiken, bijvoorbeeld http://192.168.1.20:8096.</details></div>
                 <button is="emby-button" type="submit" class="raised button-submit block"><span>Opslaan en verbinding testen</span></button>
             </form>
         </div>
@@ -34,7 +44,7 @@
     <script>
     (function () {
         var id = 'ea738ef7-dda3-485e-9b32-3ca31281475c';
-        var velden = ['ServerUrl', 'WebAdres', 'Gebruiker', 'Wachtwoord', 'Filmmap'];
+        var velden = ['ServerUrl', 'WebAdres', 'Gebruiker', 'Wachtwoord', 'Filmmap', 'Seriemap', 'MaxFilms', 'JellyfinAdres'];
         var page = document.querySelector('#nzbPage');
         var el = function (naam) { return page.querySelector('#' + naam); };
         var meld = function (tekst) { el('nzbStatus').textContent = tekst; };
@@ -51,7 +61,7 @@
                 .then(function (b) { img.src = URL.createObjectURL(b); }, function () { });
         }
 
-        function kaart(film) {
+        function kaart(film, soort) {
             var div = document.createElement('div');
             var img = document.createElement('img');
             img.style.cssText = 'width:100%;aspect-ratio:2/3;object-fit:cover';
@@ -65,42 +75,52 @@
             knop.type = 'button';
             knop.className = 'raised emby-button';
             knop.textContent = 'Toevoegen';
+            var stand = document.createElement('div');
+            stand.className = 'fieldDescription';
+            var toon = function (tekst) { stand.textContent = tekst; meld(tekst); };
             var voegToe = function () {
                 vraag({ type: 'POST', url: url('Add'), contentType: 'application/json',
-                    data: JSON.stringify({ messageId: film.messageId, titel: film.titel }) })
+                    data: JSON.stringify({ messageId: film.messageId, titel: film.titel, soort: soort }) })
                     .then(function (r) {
-                        meld(r.melding);
+                        toon(r.melding);
                         // Gecomprimeerde release: blijven vragen tot de download klaar is, zolang de pagina open is.
                         if (!r.klaar && page.offsetParent) { setTimeout(voegToe, 3000); }
                         else if (!r.klaar) { knop.disabled = false; }
-                    }, function (r) { knop.disabled = false; fout(r); });
+                    }, function (r) {
+                        knop.disabled = false;
+                        if (r && r.json) { r.json().then(function (j) { toon(j.melding || 'Mislukt.'); }, function () { toon('Mislukt.'); }); }
+                        else { toon('Mislukt.'); }
+                    });
             };
             knop.addEventListener('click', function () {
                 knop.disabled = true;
-                meld('Bezig met toevoegen...');
+                toon('Bezig met toevoegen...');
                 voegToe();
             });
-            div.append(img, titel, info, knop);
+            div.append(img, titel, info, knop, stand);
             poster(img, film.messageId);
             return div;
         }
 
         page.addEventListener('pageshow', function () {
-            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] || ''; }); });
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; });
         });
         el('nzbForm').addEventListener('submit', function (e) {
             e.preventDefault();
             ApiClient.getPluginConfiguration(id).then(function (c) {
                 velden.forEach(function (v) { c[v] = el(v).value; });
+                c.MaxFilms = parseInt(el('MaxFilms').value, 10) || 0;
+                c.AlleFilms = el('AlleFilms').checked;
                 return ApiClient.updatePluginConfiguration(id, c);
             }).then(function () { return vraag({ type: 'GET', url: url('Test') }); })
                 .then(function (r) { meld(r.melding); }, fout);
         });
         el('nzbZoekForm').addEventListener('submit', function (e) {
             e.preventDefault();
+            var soort = el('nzbSoort').value;
             meld('Zoeken...');
-            vraag({ type: 'GET', url: url('Search', { q: el('nzbZoek').value, pagina: 1 }) }).then(function (r) {
-                el('nzbResultaten').replaceChildren.apply(el('nzbResultaten'), r.films.map(kaart));
+            vraag({ type: 'GET', url: url('Search', { q: el('nzbZoek').value, soort: el('nzbSoort').value, pagina: 1 }) }).then(function (r) {
+                el('nzbResultaten').replaceChildren.apply(el('nzbResultaten'), r.films.map(function (f) { return kaart(f, soort); }));
                 meld(r.totaal + ' gevonden, ' + r.films.length + ' getoond.');
             }, fout);
         });

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
@@ -12,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace JellyfinNZBReciever.Api;
 
-public sealed record ToevoegVerzoek(string MessageId, string Titel);
+public sealed record ToevoegVerzoek(string MessageId, string Titel, string? Soort);
 
 /// <summary>Routes voor de pluginpagina; alleen voor Jellyfin-beheerders.</summary>
 [ApiController]
@@ -34,9 +33,9 @@ public class NzbController(ILibraryManager bibliotheek) : ControllerBase
     });
 
     [HttpGet("Search")]
-    public Task<ActionResult> Search(string? q, int pagina, CancellationToken ct) => Uitvoeren(async client =>
+    public Task<ActionResult> Search(string? q, string? soort, int pagina, CancellationToken ct) => Uitvoeren(async client =>
     {
-        var lijst = await client.ZoekFilmsAsync(q ?? string.Empty, pagina, ct).ConfigureAwait(false);
+        var lijst = await client.ZoekAsync(soort == "serie", q ?? string.Empty, pagina, ct).ConfigureAwait(false);
         var info = await client.InfoAsync(lijst.Spots.Select(s => s.MessageId), ct).ConfigureAwait(false);
         return Ok(new
         {
@@ -57,23 +56,16 @@ public class NzbController(ILibraryManager bibliotheek) : ControllerBase
     [HttpPost("Add")]
     public Task<ActionResult> Add([FromBody] ToevoegVerzoek v, CancellationToken ct) => Uitvoeren(async client =>
     {
-        var nzb = await client.HaalNzbAsync(v.MessageId, ct).ConfigureAwait(false);
-        if (nzb.Video is null)
+        var c = Plugin.Instance!.Configuration;
+        var uit = v.Soort == "serie"
+            ? await Toevoegen.SerieAsync(client, v.MessageId, v.Titel, c.Seriemap, ct).ConfigureAwait(false)
+            : await Toevoegen.FilmAsync(client, v.MessageId, v.Titel, c.Filmmap, ct).ConfigureAwait(false);
+        if (uit.Klaar)
         {
-            throw new NzbFout("In deze spot zit geen afspeelbare video.");
+            bibliotheek.QueueLibraryScan();
         }
 
-        var info = await client.InfoAsync([v.MessageId], ct).ConfigureAwait(false);
-        var naam = StrmSchrijver.Naam(v.Titel, info.GetValueOrDefault(v.MessageId));
-        var afspelen = await AfspeelAdres.BepaalAsync(client, nzb.Id, ct).ConfigureAwait(false);
-        if (afspelen.Adres is null)
-        {
-            return Ok(new { klaar = false, melding = afspelen.Voortgang });
-        }
-
-        await StrmSchrijver.SchrijfAsync(Plugin.Instance!.Configuration.Filmmap, naam, afspelen.Adres, ct).ConfigureAwait(false);
-        bibliotheek.QueueLibraryScan();
-        return Ok(new { klaar = true, melding = $"Toegevoegd: {naam}" });
+        return Ok(new { klaar = uit.Klaar, melding = uit.Melding });
     });
 
     private async Task<ActionResult> Uitvoeren(Func<NzbClient, Task<ActionResult>> werk)
@@ -93,7 +85,7 @@ public class NzbController(ILibraryManager bibliotheek) : ControllerBase
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException)
         {
-            return StatusCode(500, new { melding = "Jellyfin mag niet in de filmmap schrijven." });
+            return StatusCode(500, new { melding = "Jellyfin mag niet in de bibliotheekmap schrijven." });
         }
     }
 }

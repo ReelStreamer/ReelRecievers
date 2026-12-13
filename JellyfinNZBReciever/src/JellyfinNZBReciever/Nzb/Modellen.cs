@@ -8,7 +8,7 @@ public sealed record Spot(string MessageId, string Titel, long Grootte, int Vers
 
 public sealed record SpotLijst(int Totaal, List<Spot> Spots);
 
-public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar);
+public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar, string? Overzicht = null);
 
 public sealed record SpotInfo(string MessageId, FilmInfo? Info);
 
@@ -24,3 +24,9 @@ public sealed record Weigering(bool WachtwoordNodig);
 public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid);
 
 public sealed record DownloadBestand(int Nr, string Naam);
+
+public sealed record NzbInhoud(List<NzbInhoudBestand> Bestanden);
+
+public sealed record NzbInhoudBestand(string Naam);
+
+public sealed record OndertitelAanbod(string? Bestand, string? Taal, string Url);

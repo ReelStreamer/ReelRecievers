@@ -35,9 +35,9 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         _aangemeld = true;
     }
 
-    public Task<SpotLijst> ZoekFilmsAsync(string tekst, int pagina, CancellationToken ct) =>
+    public Task<SpotLijst> ZoekAsync(bool serie, string tekst, int pagina, CancellationToken ct) =>
         VraagAsync<SpotLijst>(HttpMethod.Get,
-            $"/api/spots?categorie=0&sub=z0&gegroepeerd=true&perPagina=24&pagina={Math.Max(1, pagina)}&q={Uri.EscapeDataString(tekst)}", null, ct);
+            $"/api/spots?categorie=0&sub={(serie ? "z1" : "z0")}&gegroepeerd=true&perPagina=24&pagina={Math.Max(1, pagina)}&q={Uri.EscapeDataString(tekst)}", null, ct);
 
     /// <summary>TMDB-gegevens per spot; leeg als NZBstreamer geen TMDB heeft ingesteld.</summary>
     public async Task<IReadOnlyDictionary<string, FilmInfo>> InfoAsync(IEnumerable<string> ids, CancellationToken ct)
@@ -64,9 +64,9 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         return $"{Basis}/api/stream/{id}?sleutel={Uri.EscapeDataString(s.Sleutel)}";
     }
 
-    public async Task<byte[]?> PosterAsync(string messageId, CancellationToken ct)
+    public async Task<byte[]?> PosterAsync(string messageId, CancellationToken ct, bool groot = false)
     {
-        using var r = await StuurAsync(HttpMethod.Get, $"/api/spots/{Uri.EscapeDataString(messageId)}/afbeelding?breedte=200", null, ct)
+        using var r = await StuurAsync(HttpMethod.Get, $"/api/spots/{Uri.EscapeDataString(messageId)}/afbeelding{(groot ? string.Empty : "?breedte=200")}", null, ct)
             .ConfigureAwait(false);
         return r.IsSuccessStatusCode ? await r.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false) : null;
     }
@@ -84,14 +84,12 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
 
     private async Task<HttpResponseMessage> StuurAsync(HttpMethod methode, string pad, object? inhoud, CancellationToken ct)
     {
-        if (!_aangemeld)
-        {
-            await AanmeldenAsync(ct).ConfigureAwait(false);
-        }
-
+        await ZorgAangemeldAsync(ct).ConfigureAwait(false);
         using var v = new HttpRequestMessage(methode, Basis + pad) { Content = inhoud is null ? null : JsonContent.Create(inhoud) };
         return await _http.SendAsync(v, ct).ConfigureAwait(false);
     }
+
+    private Task ZorgAangemeldAsync(CancellationToken ct) => _aangemeld ? Task.CompletedTask : AanmeldenAsync(ct);
 
     public void Dispose() => _http.Dispose();
 }
