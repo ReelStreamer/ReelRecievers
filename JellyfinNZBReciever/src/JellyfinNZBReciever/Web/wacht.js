@@ -3,7 +3,7 @@
     'use strict';
     var SLEUTEL = 'nzbstreamer.trailers.gezien';
     var STAPPEN = [['downloaden', 'Downloaden'], ['herstellen', 'Repareren'], ['uitpakken', 'Uitpakken'], ['afspelen', 'Afspelen']];
-    var scherm, intro, trailers, nr, speler, gevraagd, bezig;
+    var scherm, intro, trailers, nr, speler, gevraagd, bezig, gesprongen;
 
     function el(tag, stijl, tekst) {
         var e = document.createElement(tag);
@@ -118,6 +118,15 @@
         }).catch(function () { nr = trailers.length; trailer(); });
     }
 
+    // Film klaar: trailer stoppen en niet op het einde van de wachtvideo wachten.
+    function naarDeFilm(sessie) {
+        nr = trailers ? trailers.length : 0;
+        trailer();
+        if (gesprongen === intro) return;
+        gesprongen = intro;
+        ApiClient.sendPlayStateCommand(sessie, 'NextTrack');
+    }
+
     function kijk() {
         if (bezig || !window.ApiClient || !ApiClient.accessToken() || (!intro && location.hash.indexOf('video') < 0)) return;
         bezig = true;
@@ -129,11 +138,12 @@
             return api('Wacht/' + id).then(function (s) {
                 if (intro !== id) return;
                 toon(s);
+                if (s.Klaar) { naarDeFilm(sessies[0].Id); return; }
                 // Een trailer alleen als het nog minstens twee minuten duurt.
                 if (!gevraagd && !s.Mislukt && rest(s.Detail) >= 120) {
                     gevraagd = true;
                     api('Wacht/' + id + '/trailers?gezien=' + encodeURIComponent(gezien().join(','))).then(function (t) {
-                        if (intro === id) { trailers = t; trailer(); }
+                        if (intro === id && gesprongen !== id) { trailers = t; trailer(); }
                     });
                 }
             });
