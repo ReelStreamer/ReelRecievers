@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,20 +10,23 @@ using JellyfinNZBReciever.Intro;
 using JellyfinNZBReciever.Nzb;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace JellyfinNZBReciever.Api;
 
 /// <summary>Voor het wachtscherm in de browser: de stand en de trailers bij een lopende voortgangsvideo.</summary>
 [ApiController]
 [Route("JellyfinNZBReciever")]
-public class WachtController(ILibraryManager bibliotheek) : ControllerBase
+public class WachtController(ILibraryManager bibliotheek, IProviderManager bronnen, IHttpClientFactory http, ILogger<WachtController> log)
+    : ControllerBase
 {
     [HttpGet("wacht.js")]
     [AllowAnonymous]
-    public ActionResult Script() => File(typeof(Plugin).Assembly.GetManifestResourceStream("JellyfinNZBReciever.Web.wacht.js")!, "text/javascript");
+    public ActionResult Script() => Content(Bron("tips.js") + "\n" + Bron("wacht.js"), "text/javascript", System.Text.Encoding.UTF8);
 
     [HttpGet("Wacht/{intro:guid}")]
     [Authorize]
@@ -52,6 +56,24 @@ public class WachtController(ILibraryManager bibliotheek) : ControllerBase
             // Geen trailerplugin of even niet bereikbaar: dan alleen de voortgang.
             return new JsonResult(new List<Nzb.Trailer>());
         }
+    }
+
+    [HttpGet("Wacht/{intro:guid}/tips")]
+    [Authorize]
+    public async Task<ActionResult> Tips(Guid intro, CancellationToken ct)
+    {
+        var (c, film, v) = await ZoekAsync(intro).ConfigureAwait(false);
+        if (c is null || film is null || v is null) return NotFound();
+        if (!c.BioscoopTips) return new JsonResult(Array.Empty<object>());
+        var tips = await new Bioscooptips(bronnen, http, log).HaalAsync(
+            new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord), Vervanger.Voor(v.Id), film.GetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb), ct).ConfigureAwait(false);
+        return new JsonResult(tips.Select(t => new { titel = t.Titel, soort = t.Soort, beschrijving = t.Beschrijving, poster = t.Poster }));
+    }
+
+    private static string Bron(string naam)
+    {
+        using var lezer = new StreamReader(typeof(Plugin).Assembly.GetManifestResourceStream("JellyfinNZBReciever.Web." + naam)!);
+        return lezer.ReadToEnd();
     }
 
     private async Task<(Configuration.PluginConfiguration?, BaseItem?, SpeelVerwijzing?)> ZoekAsync(Guid intro)

@@ -6,7 +6,7 @@
     var LADEN = 'Laden… De eerste keer leest NZBstreamer de bestanden van de release. Dat kan tot een halve minuut duren.';
     var GECOMPRIMEERD = '⚠ Archief is gecomprimeerd: kan niet direct streamen. NZBstreamer downloadt hem eerst; daarna begint de film vanzelf.';
     var WACHTWOORD = 'Deze NZB bevat een wachtwoord; de server probeert dat eerst automatisch.';
-    var scherm, intro, trailers, nr, speler, gevraagd, bezig, gesprongen;
+    var scherm, intro, trailers, nr, speler, gevraagd, bezig, gesprongen, getipt;
 
     function el(tag, stijl, tekst) {
         var e = document.createElement(tag);
@@ -34,12 +34,12 @@
         var waas = el('div', 'position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(30px) brightness(.35)');
         var poster = el('img', 'position:relative;max-height:85vh;max-width:30vw;border-radius:8px');
         var tekst = el('div', 'position:relative;width:52vw;max-height:94vh;overflow:auto');
-        var titel = el('h2', 'margin:0 0 .3em'), kop = el('h3', 'margin:0 0 .8em;color:#f59e0b'), trailer = el('div'), stappen = el('div');
+        var titel = el('h2', 'margin:0 0 .3em'), kop = el('h3', 'margin:0 0 .8em;color:#f59e0b'), trailer = el('div'), stappen = el('div'), tips = el('div');
         var reden = el('p', 'color:#fcd34d'), slot = el('p', 'font-size:.85em');
-        [titel, kop, reden, trailer, stappen, slot].forEach(function (x) { tekst.appendChild(x); });
+        [titel, kop, reden, trailer, stappen, slot, tips].forEach(function (x) { tekst.appendChild(x); });
         root.appendChild(waas); root.appendChild(poster); root.appendChild(tekst);
         document.body.appendChild(root);
-        return { root: root, waas: waas, poster: poster, titel: titel, kop: kop, reden: reden, trailer: trailer, stappen: stappen, slot: slot };
+        return { root: root, waas: waas, poster: poster, titel: titel, kop: kop, reden: reden, trailer: trailer, stappen: stappen, slot: slot, tips: tips };
     }
 
     function rest(d) {
@@ -159,12 +159,19 @@
         ApiClient.getSessions({ deviceId: ApiClient.deviceId() }).then(function (sessies) {
             var item = sessies[0] && sessies[0].NowPlayingItem;
             if (!item || item.Name !== 'Wordt voorbereid' || location.hash.indexOf('video') < 0) { weg(); return null; }
-            if (intro !== item.Id) { weg(); intro = item.Id; trailers = null; nr = 0; gevraagd = false; toon({ Regel: LADEN }); }
+            if (intro !== item.Id) { weg(); intro = item.Id; trailers = null; nr = 0; gevraagd = false; getipt = false; toon({ Regel: LADEN }); }
             var id = intro;
             return api('Wacht/' + id).then(function (s) {
                 if (intro !== id) return;
                 toon(s);
                 if (s.Klaar) { naarDeFilm(sessies[0].Id); return; }
+                if (!getipt && !s.Mislukt && rest(s.Detail) >= 120) {
+                    getipt = true;
+                    var doel = scherm;
+                    api('Wacht/' + id + '/tips').then(function (t) {
+                        if (intro === id) window.nzbTips(doel.tips, t, function () { return doel.trailer.childNodes.length > 0; });
+                    });
+                }
                 // Een trailer alleen als het nog minstens twee minuten duurt.
                 if (!gevraagd && !s.Mislukt && rest(s.Detail) >= 120) {
                     gevraagd = true;
