@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -25,7 +26,8 @@ public static class StatusStream
     public static string Afspeellijst(string map) => Path.Combine(map, "status.m3u8");
 
     /// <summary>Start de video als hij nog niet loopt en wacht tot het eerste stukje er is.</summary>
-    public static async Task StartAsync(string ffmpeg, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct)
+    public static async Task StartAsync(string ffmpeg, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct,
+        Func<CancellationToken, Task<IReadOnlyList<Tip>>>? tips = null)
     {
         var grens = new CancellationTokenSource(TimeSpan.FromHours(1));
         if (Lopend.TryAdd(map, (grens, Task.CompletedTask)))
@@ -33,7 +35,7 @@ public static class StatusStream
             if (Directory.Exists(map)) Directory.Delete(map, true);
             Directory.CreateDirectory(map);
             var proces = Process.Start(Opdracht(ffmpeg, map)) ?? throw new IOException("ffmpeg start niet.");
-            Lopend[map] = (grens, Task.Run(() => VolgAsync(proces, map, beeld, stand, grens), CancellationToken.None));
+            Lopend[map] = (grens, Task.Run(() => VolgAsync(proces, map, beeld, stand, tips, grens), CancellationToken.None));
         }
 
         for (var i = 0; i < 100 && !File.Exists(Afspeellijst(map)); i++) await Task.Delay(100, ct).ConfigureAwait(false);
@@ -50,7 +52,8 @@ public static class StatusStream
 
     // Uit op 30 beelden per seconde: bij minder loopt Jellyfins bitrateberekening over (OverflowException).
     // Vijf beelden per seconde naar ffmpeg; de stand wordt elke twee seconden opnieuw gevraagd.
-    private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationTokenSource grens)
+    private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand,
+        Func<CancellationToken, Task<IReadOnlyList<Tip>>>? tips, CancellationTokenSource grens)
     {
         try
         {
@@ -60,13 +63,16 @@ public static class StatusStream
             var vraag = stand(grens.Token);
             var klok = Stopwatch.StartNew();
             var einde = TimeSpan.MaxValue;
+            var laatste = new Stand(Teksten.Laden);
+            var wissel = new Tipwissel(tekenaar, tips);
             for (long nr = 0; !proces.HasExited && klok.Elapsed < einde; nr++)
             {
-                await uit.WriteAsync(plaatje, grens.Token).ConfigureAwait(false);
+                await uit.WriteAsync(wissel.Beeld(laatste, klok.Elapsed, grens.Token) ?? plaatje, grens.Token).ConfigureAwait(false);
                 await uit.FlushAsync(grens.Token).ConfigureAwait(false);
                 if (einde == TimeSpan.MaxValue && vraag.IsCompleted)
                 {
                     var nu = await vraag.ConfigureAwait(false);
+                    laatste = nu;
                     plaatje = tekenaar.Teken(nu);
                     // Klaar of mislukt: nog even laten lezen, dan stoppen.
                     if (nu.Klaar || nu.Mislukt) einde = klok.Elapsed + TimeSpan.FromSeconds(nu.Mislukt ? 8 : 3);

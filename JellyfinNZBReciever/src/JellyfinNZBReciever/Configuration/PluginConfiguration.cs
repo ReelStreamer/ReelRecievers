@@ -34,6 +34,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>De download afbreken en wissen als iemand het wachtscherm verlaat voordat de film klaar is.</summary>
     public bool StopDownloaden { get; set; }
 
+    /// <summary>Bij lang wachten in de voortgangsvideo ook bioscoopfilms tonen (voor tv).</summary>
+    public bool BioscoopTips { get; set; }
+
     /// <summary>Hoeveel series hoogstens (nieuwste eerst); 0 = alles.</summary>
     public int MaxSeries { get; set; } = 100;
 

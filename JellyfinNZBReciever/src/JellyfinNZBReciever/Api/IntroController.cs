@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,8 +11,11 @@ using JellyfinNZBReciever.Nzb;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace JellyfinNZBReciever.Api;
 
@@ -19,7 +23,9 @@ namespace JellyfinNZBReciever.Api;
 [ApiController]
 [Route("JellyfinNZBReciever/Intro/{item:guid}/{teken}")]
 [AllowAnonymous]
-public class IntroController(ILibraryManager bibliotheek, IMediaEncoder encoder, IApplicationPaths paden) : ControllerBase
+public class IntroController(
+    ILibraryManager bibliotheek, IMediaEncoder encoder, IApplicationPaths paden,
+    IProviderManager bronnen, IHttpClientFactory http, ILogger<IntroController> log) : ControllerBase
 {
     [HttpGet("{naam}")]
     [HttpHead("{naam}")]
@@ -40,7 +46,8 @@ public class IntroController(ILibraryManager bibliotheek, IMediaEncoder encoder,
             if (!vers)
             {
                 await StatusStream.StartAsync(encoder.EncoderPath, map, new Beeld(film.ProductionYear is { } jaar ? $"{film.Name} ({jaar})" : film.Name, film.GetImagePath(MediaBrowser.Model.Entities.ImageType.Primary, 0)),
-                    stop => Voorbereiding.StandAsync(verbinding, vraag["id"]!, vraag["bestand"], stop), ct);
+                    stop => Voorbereiding.StandAsync(verbinding, vraag["id"]!, vraag["bestand"], stop), ct,
+                    c.BioscoopTips ? stop => new Bioscooptips(bronnen, http, log).HaalAsync(verbinding, vraag["id"]!, film.GetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb), stop) : null);
             }
         }
 

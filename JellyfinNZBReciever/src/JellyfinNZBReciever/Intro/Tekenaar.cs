@@ -10,7 +10,7 @@ namespace JellyfinNZBReciever.Intro;
 public sealed record Beeld(string Titel, string? Poster);
 
 /// <summary>Tekent één beeld: poster, titel en de vier stappen met een voortgangsbalk (1280x720).</summary>
-public sealed class Tekenaar : IDisposable
+public sealed partial class Tekenaar : IDisposable
 {
     private static readonly SKColor Oranje = new(0xF5, 0x9E, 0x0B);
     private static readonly SKColor Groen = new(0x4A, 0xDE, 0x80);

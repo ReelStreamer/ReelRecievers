@@ -41,6 +41,7 @@
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles.</details></div>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="Voorbereiden" /><span>Voorbereiden zodra de filmpagina opent</span></label>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="StopDownloaden" /><span>Download stoppen als je stopt met wachten</span></label>
+                <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="BioscoopTips" /><span>Bioscooptips in het wachtscherm op tv (vanaf 2 minuten wachten)</span></label>
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Aan: afspelen start sneller. Ook als je alleen kijkt, wordt de NZB dan al opgehaald; er wordt niets gedownload.</details>
                 <div id="zoekBlok" style="display:none">
                     <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="DatabaseZoeken" /><span>Zelf zoeken als Meilisearch niets vindt</span></label>
@@ -119,7 +120,7 @@
                 el('DatabaseZoeken').checked = s.EnableDatabaseSearchFallback;
                 el('zoekBlok').style.display = '';
             });
-            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('Voorbereiden').checked = c.Voorbereiden !== false; el('StopDownloaden').checked = !!c.StopDownloaden; });
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('Voorbereiden').checked = c.Voorbereiden !== false; el('StopDownloaden').checked = !!c.StopDownloaden; el('BioscoopTips').checked = !!c.BioscoopTips; });
         });
         el('nzbForm').addEventListener('submit', function (e) {
             e.preventDefault();
@@ -131,6 +132,7 @@
                 c.AlleSeries = el('AlleSeries').checked;
                 c.Voorbereiden = el('Voorbereiden').checked;
                 c.StopDownloaden = el('StopDownloaden').checked;
+                c.BioscoopTips = el('BioscoopTips').checked;
                 // Alleen op een Jellyfin die deze instelling kent (zie het blok hieronder).
                 if (el('zoekBlok').style.display !== 'none') {
                     ApiClient.getServerConfiguration().then(function (s) {
