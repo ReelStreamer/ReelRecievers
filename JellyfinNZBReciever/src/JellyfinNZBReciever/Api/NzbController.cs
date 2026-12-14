@@ -1,10 +1,12 @@
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using System;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using JellyfinNZBReciever.Bibliotheek;
-using JellyfinNZBReciever.Nzb;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

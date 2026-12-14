@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Core/NZBReciever.Core.csproj" />
+  <Project Path="JellyfinNZBReciever/src/JellyfinNZBReciever/JellyfinNZBReciever.csproj" />
+  <Project Path="JellyfinNZBReciever/tests/JellyfinNZBReciever.Tests.csproj" />
+</Solution>

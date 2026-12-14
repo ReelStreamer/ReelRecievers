@@ -1,6 +1,6 @@
 using System;
 using System.Security.Cryptography;
-using JellyfinNZBReciever.Nzb;
+using NZBReciever.Core.Nzb;
 
 namespace JellyfinNZBReciever.Bibliotheek;
 

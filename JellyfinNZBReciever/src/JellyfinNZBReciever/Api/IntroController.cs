@@ -1,3 +1,6 @@
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using System;
 using System.IO;
 using System.Net.Http;
@@ -7,7 +10,6 @@ using System.Threading.Tasks;
 using System.Web;
 using JellyfinNZBReciever.Bibliotheek;
 using JellyfinNZBReciever.Intro;
-using JellyfinNZBReciever.Nzb;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;

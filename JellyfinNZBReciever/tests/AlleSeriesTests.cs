@@ -1,5 +1,7 @@
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using JellyfinNZBReciever.Bibliotheek;
-using JellyfinNZBReciever.Nzb;
 using NUnit.Framework;
 
 namespace JellyfinNZBReciever.Tests;

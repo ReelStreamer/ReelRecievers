@@ -1,10 +1,12 @@
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using JellyfinNZBReciever.Nzb;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Providers;
 using Microsoft.Extensions.Logging;

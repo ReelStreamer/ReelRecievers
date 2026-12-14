@@ -1,3 +1,7 @@
+using Stand = NZBReciever.Core.Intro.Stand;
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using JellyfinNZBReciever.Intro;
 using NUnit.Framework;
 

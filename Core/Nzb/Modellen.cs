@@ -1,0 +1,48 @@
+using System.Collections.Generic;
+
+namespace NZBReciever.Core.Nzb;
+
+public sealed record Verbinding(string ServerUrl, string Gebruiker, string Wachtwoord);
+
+public sealed record Spot(string MessageId, string Titel, long Grootte, int Versies);
+
+public sealed record SpotLijst(int Totaal, List<Spot> Spots);
+
+public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar, string? Overzicht = null);
+
+public sealed record SpotInfo(string MessageId, FilmInfo? Info);
+
+public sealed record NzbAntwoord(string Id, string? Video, bool Wachtwoord = false);
+
+public sealed record StreamSleutel(string Sleutel);
+
+/// <summary>Fout met een melding die de beheerder mag zien.</summary>
+public sealed class NzbFout(string melding) : System.Exception(melding);
+
+public sealed record Weigering(bool WachtwoordNodig, string? Melding = null);
+
+public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid, int Ontbrekend = 0, long? RestSeconden = null, long Grootte = 0);
+
+public sealed record DownloadBestand(int Nr, string Naam);
+
+public sealed record NzbInhoud(List<NzbInhoudBestand> Bestanden);
+
+public sealed record NzbInhoudBestand(string Naam);
+
+public sealed record OndertitelAanbod(string? Bestand, string? Taal, string Url);
+
+public sealed record SerieRij(string Sleutel, string Titel, int Afleveringen, int Spots, string MessageId);
+
+public sealed record SerieLijst(int Totaal, List<SerieRij> Series);
+
+/// <summary>Eén spot van een aflevering; een seizoenspakket heeft geen Aflevering.</summary>
+public sealed record AfleveringSpot(string MessageId, string Titel, int? Seizoen, int? Aflevering, string? Resolutie);
+
+public sealed record Trailer(string Youtube, string Titel, string Soort);
+
+public sealed record TrailerAntwoord(List<Trailer> Trailers);
+
+public sealed record Versie(string MessageId);
+
+/// <summary>Uitslag van de steekproef; Alternatief is de beste andere versie als er gaten zijn.</summary>
+public sealed record Beschikbaarheid(bool Compleet, Versie? Alternatief = null);

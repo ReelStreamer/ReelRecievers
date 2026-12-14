@@ -1,3 +1,6 @@
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using JellyfinNZBReciever.Web;
 using NUnit.Framework;
 

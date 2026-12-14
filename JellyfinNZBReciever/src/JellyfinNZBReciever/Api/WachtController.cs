@@ -1,3 +1,6 @@
+using NZBReciever.Core.Bibliotheek;
+using NZBReciever.Core.Intro;
+using NZBReciever.Core.Nzb;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +10,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using JellyfinNZBReciever.Bibliotheek;
 using JellyfinNZBReciever.Intro;
-using JellyfinNZBReciever.Nzb;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
@@ -54,7 +56,7 @@ public class WachtController(ILibraryManager bibliotheek, IProviderManager bronn
         catch (Exception e) when (e is NzbFout or HttpRequestException or IOException or System.Text.Json.JsonException)
         {
             // Geen trailerplugin of even niet bereikbaar: dan alleen de voortgang.
-            return new JsonResult(new List<Nzb.Trailer>());
+            return new JsonResult(new List<NZBReciever.Core.Nzb.Trailer>());
         }
     }
 

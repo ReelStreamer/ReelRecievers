@@ -26,7 +26,7 @@ if (-not $Notities) { $Notities = git log -1 --pretty=%s }
 dotnet test tests -c Release --nologo
 dotnet build "src/$naam" -c Release --nologo "-p:AssemblyVersion=$versie" "-p:FileVersion=$versie"
 $uit = New-Item -ItemType Directory -Force "dist/release/$versie/$naam"
-Copy-Item "src/$naam/bin/Release/net10.0/$naam.dll" $uit
+Copy-Item "src/$naam/bin/Release/net10.0/$naam.dll", "src/$naam/bin/Release/net10.0/NZBReciever.Core.dll" $uit
 $meta = Get-Content meta.json -Raw | ConvertFrom-Json
 $meta.version = $versie
 $meta | ConvertTo-Json | Set-Content (Join-Path $uit 'meta.json')
