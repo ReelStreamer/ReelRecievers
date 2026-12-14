@@ -12,7 +12,7 @@ namespace NZBReciever.Core.Nzb;
 /// <summary>Praat met NZBstreamer als aangemelde gebruiker.</summary>
 public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
 {
-    private readonly HttpClient _http = new(new SocketsHttpHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false })
+    private readonly HttpClient _http = new(new HttpClientHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromMinutes(2),
     };

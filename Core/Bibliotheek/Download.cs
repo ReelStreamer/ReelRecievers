@@ -24,10 +24,10 @@ public static class Download
 
     /// <summary>Adres van een gedownload bestand, met dezelfde sleutel als het streamadres.</summary>
     public static string Adres(string streamAdres, int nr) =>
-        streamAdres.Replace("?", $"/download/{nr}?", System.StringComparison.Ordinal);
+        streamAdres.Replace("?", $"/download/{nr}?");
 
     private static string Tekst(DownloadStatus s) => s.Totaal <= 0
         ? $"Bezig: {s.Fase}..."
-        : string.Create(CultureInfo.InvariantCulture,
+        : System.FormattableString.Invariant(
             $"Bezig: {s.Fase}, {s.Gedaan / 1073741824d:0.00} van {s.Totaal / 1073741824d:0.00} GB, {s.Snelheid / 1048576:0} MB/s");
 }

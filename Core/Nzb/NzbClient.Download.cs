@@ -32,7 +32,7 @@ public sealed partial class NzbClient
             // De reden van de server ("staat niet meer op de newsserver") zegt de kijker meer dan een code.
             throw new NzbFout(string.IsNullOrWhiteSpace(weigering?.Melding)
                 ? $"NZBstreamer kan de release niet openen (HTTP {(int)r.StatusCode})."
-                : weigering.Melding);
+                : weigering!.Melding!);
         }
 
         return weigering?.WachtwoordNodig == true ? throw new NzbFout("Deze release heeft een onbekend wachtwoord.") : false;

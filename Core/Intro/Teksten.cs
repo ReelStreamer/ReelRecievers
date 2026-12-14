@@ -58,6 +58,6 @@ public static class Teksten
         var tekst = $"{Gb(s.Gedaan)} / {Gb(s.Totaal)}";
         if (s.Snelheid <= 0) return tekst;
         var rest = s.RestSeconden ?? (long)(Math.Max(0, s.Totaal - s.Gedaan) / s.Snelheid);
-        return tekst + string.Create(Nl, $" · {s.Snelheid / 1048576:0} MB/s · nog ") + (rest >= 60 ? $"{rest / 60} min {rest % 60} s" : $"{rest} s");
+        return tekst + ((FormattableString)$" · {s.Snelheid / 1048576:0} MB/s · nog ").ToString(Nl) + (rest >= 60 ? $"{rest / 60} min {rest % 60} s" : $"{rest} s");
     }
 }

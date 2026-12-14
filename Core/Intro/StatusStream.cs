@@ -67,7 +67,8 @@ public static class StatusStream
             var wissel = new Tipwissel(tekenaar, tips);
             for (long nr = 0; !proces.HasExited && klok.Elapsed < einde; nr++)
             {
-                await uit.WriteAsync(wissel.Beeld(laatste, klok.Elapsed, grens.Token) ?? plaatje, grens.Token).ConfigureAwait(false);
+                var beeldNu = wissel.Beeld(laatste, klok.Elapsed, grens.Token) ?? plaatje;
+                await uit.WriteAsync(beeldNu, 0, beeldNu.Length, grens.Token).ConfigureAwait(false);
                 await uit.FlushAsync(grens.Token).ConfigureAwait(false);
                 if (einde == TimeSpan.MaxValue && vraag.IsCompleted)
                 {
@@ -123,7 +124,11 @@ public static class StatusStream
                      "-hls_segment_filename", "deel%05d.ts", "status.m3u8",
                  })
         {
+            #if NET
             info.ArgumentList.Add(a);
+#else
+            info.Arguments += "\"" + a.Replace("\"", "\\\"") + "\" ";
+#endif
         }
 
         return info;

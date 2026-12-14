@@ -15,7 +15,7 @@ public static class Nfo
             x.Add(new XElement("uniqueid", new XAttribute("type", "tmdb"), new XAttribute("default", "true"),
                 info.TmdbId.ToString(CultureInfo.InvariantCulture)));
             if (info.Jaar is { } jaar) x.Add(new XElement("year", jaar));
-            if (!string.IsNullOrWhiteSpace(info.Overzicht)) x.Add(new XElement("plot", Schoon(info.Overzicht)));
+            if (!string.IsNullOrWhiteSpace(info.Overzicht)) x.Add(new XElement("plot", Schoon(info.Overzicht!)));
         }
 
         return x.ToString();
