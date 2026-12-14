@@ -7,8 +7,11 @@ namespace NZBReciever.Core.Bibliotheek;
 /// <summary>Adres in de .strm van "alle films": pas bij afspelen wordt de NZB opgehaald.</summary>
 public static class SpeelAdres
 {
+    /// <summary>De route van de plugin die afspeelt; een andere mediaserverplugin zet hier zijn eigen naam.</summary>
+    public static string Route { get; set; } = "JellyfinNZBReciever";
+
     public static string Maak(string jellyfin, string messageId, string geheim, string? bestand = null) =>
-        $"{jellyfin.Trim().TrimEnd('/')}/JellyfinNZBReciever/Speel?id={Uri.EscapeDataString(messageId)}&k={Teken(Inhoud(messageId, bestand), geheim)}"
+        $"{jellyfin.Trim().TrimEnd('/')}/{Route}/Speel?id={Uri.EscapeDataString(messageId)}&k={Teken(Inhoud(messageId, bestand), geheim)}"
         + (bestand is null ? string.Empty : "&bestand=" + Uri.EscapeDataString(bestand));
 
     private static string Inhoud(string messageId, string? bestand) => bestand is null ? messageId : messageId + "\n" + bestand;

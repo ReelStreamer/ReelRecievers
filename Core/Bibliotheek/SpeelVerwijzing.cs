@@ -13,7 +13,7 @@ public sealed record SpeelVerwijzing(string Id, string? Bestand)
     {
         if (pad?.EndsWith(".strm", StringComparison.OrdinalIgnoreCase) != true || !File.Exists(pad)) return null;
         if (!Uri.TryCreate((await File.ReadAllTextAsync(pad).ConfigureAwait(false)).Trim(), UriKind.Absolute, out var adres)
-            || !adres.AbsolutePath.EndsWith("/JellyfinNZBReciever/Speel", StringComparison.Ordinal)) return null;
+            || !adres.AbsolutePath.EndsWith($"/{SpeelAdres.Route}/Speel", StringComparison.Ordinal)) return null;
         var vraag = HttpUtility.ParseQueryString(adres.Query);
         return vraag["id"] is { } id ? new(id, vraag["bestand"]) : null;
     }

@@ -1,0 +1,27 @@
+<div data-role="page" class="page type-interior pluginConfigurationPage" data-controller="__plugin/EmbyNZBRecieverjs">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>NZBstreamer</h2>
+            <form class="zoekForm" style="display:flex;gap:.5em;align-items:flex-end">
+                <div class="inputContainer" style="flex:1;margin:0"><input is="emby-input" type="text" class="zoek" label="Zoeken" /></div>
+                <div class="selectContainer" style="margin:0"><select is="emby-select" class="soort" label="Soort"><option value="film">Films</option><option value="serie">Series</option></select></div>
+                <button is="emby-button" type="submit" class="raised button-submit"><span>Zoeken</span></button>
+            </form>
+            <p class="status fieldDescription"></p>
+            <div class="resultaten" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:1em"></div>
+
+            <h2 style="margin-top:2em">Instellingen</h2>
+            <form class="instellingen">
+            <div class="inputContainer"><input is="emby-input" type="text" class="ServerUrl" label="Adres van NZBstreamer (intern)" autocomplete="off" /></div>
+            <div class="inputContainer"><input is="emby-input" type="text" class="Gebruiker" label="NZBstreamer-gebruikersnaam" autocomplete="off" /></div>
+            <div class="inputContainer"><input is="emby-input" type="password" class="Wachtwoord" label="NZBstreamer-wachtwoord" autocomplete="off" /></div>
+            <div class="inputContainer"><input is="emby-input" type="text" class="Filmmap" label="Map van de filmbibliotheek in Emby" autocomplete="off" /></div>
+            <div class="inputContainer"><input is="emby-input" type="text" class="Seriemap" label="Map van de seriebibliotheek in Emby" autocomplete="off" /></div>
+            <div class="inputContainer"><input is="emby-input" type="number" class="MaxFilms" label="Maximaal aantal films (0 = alles)" autocomplete="off" /></div>
+            <div class="inputContainer"><input is="emby-input" type="text" class="EmbyAdres" label="Adres van Emby voor de spelers" autocomplete="off" /></div>
+            <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" class="AlleFilms" /><span>Alle films in de bibliotheek zetten (dagelijks, of nu via Geplande taken)</span></label>
+                <button is="emby-button" type="submit" class="raised button-submit block"><span>Opslaan en verbinding testen</span></button>
+            </form>
+        </div>
+    </div>
+</div>
