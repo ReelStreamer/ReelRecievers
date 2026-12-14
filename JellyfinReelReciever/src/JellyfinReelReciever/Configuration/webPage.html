@@ -19,7 +19,7 @@
                 var status = page.querySelector('#nzbWebStatus');
                 var frame = page.querySelector('#nzbWeb');
                 var adres;
-                try { adres = new URL(c.WebAdres); } catch (e) { adres = null; }
+                try { adres = new URL(c.WebAdres || c.ServerUrl); } catch (e) { adres = null; }
                 if (!adres || (adres.protocol !== 'https:' && adres.protocol !== 'http:')) {
                     status.textContent = 'Vul bij de plugininstellingen het webadres van ReelStreamer in.';
                 } else if (location.protocol === 'https:' && adres.protocol !== 'https:') {

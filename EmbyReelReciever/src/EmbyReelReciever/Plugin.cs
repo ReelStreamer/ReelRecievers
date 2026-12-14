@@ -36,7 +36,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public static NzbClient Client()
     {
         var c = Instellingen;
-        return new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+        return new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
     }
 
     /// <summary>Controleert het Emby-adres en maakt eenmalig het geheim voor de afspeeladressen.</summary>

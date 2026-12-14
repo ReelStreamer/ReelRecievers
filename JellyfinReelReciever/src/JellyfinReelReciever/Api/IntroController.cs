@@ -41,7 +41,7 @@ public class IntroController(
         {
             if (bibliotheek.GetItemById(item) is not { } film || !System.IO.File.Exists(film.Path)) return NotFound();
             var vraag = HttpUtility.ParseQueryString(new Uri((await System.IO.File.ReadAllTextAsync(film.Path, ct)).Trim()).Query);
-            var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord);
+            var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel);
             // Een afgeronde video niet overschrijven zolang een speler hem nog leest.
             var lijst = StatusStream.Afspeellijst(map);
             var vers = System.IO.File.Exists(lijst) && DateTime.UtcNow - System.IO.File.GetLastWriteTimeUtc(lijst) < TimeSpan.FromSeconds(60);

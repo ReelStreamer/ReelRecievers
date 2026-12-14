@@ -19,6 +19,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     public string Wachtwoord { get; set; } = string.Empty;
 
+    /// <summary>API-sleutel uit ReelStreamer; dan zijn naam en wachtwoord niet nodig.</summary>
+    public string ApiSleutel { get; set; } = string.Empty;
+
     /// <summary>Map van de Jellyfin-filmbibliotheek waarin de .strm-bestanden komen.</summary>
     public string Filmmap { get; set; } = string.Empty;
 

@@ -36,7 +36,7 @@ public class WachtController(ILibraryManager bibliotheek, IProviderManager bronn
     {
         var (c, film, v) = await ZoekAsync(intro).ConfigureAwait(false);
         if (c is null || film is null || v is null) return NotFound();
-        var stand = await Voorbereiding.StandAsync(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord), v.Id, v.Bestand, ct).ConfigureAwait(false);
+        var stand = await Voorbereiding.StandAsync(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel), v.Id, v.Bestand, ct).ConfigureAwait(false);
         var titel = film.ProductionYear is { } jaar ? $"{film.Name} ({jaar})" : film.Name;
         return new JsonResult(new { titel, film = film.Id.ToString("N"), stand.Regel, stand.Klaar, stand.Mislukt, stand.Detail, stand.Wachtwoord });
     }
@@ -49,7 +49,7 @@ public class WachtController(ILibraryManager bibliotheek, IProviderManager bronn
         if (c is null || film is null || v is null) return NotFound();
         try
         {
-            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
             var nzb = await client.HaalNzbAsync(v.Id, ct).ConfigureAwait(false);
             return new JsonResult(await client.TrailersAsync(nzb.Id, film.GetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb), gezien ?? string.Empty, ct).ConfigureAwait(false));
         }
@@ -68,7 +68,7 @@ public class WachtController(ILibraryManager bibliotheek, IProviderManager bronn
         if (c is null || film is null || v is null) return NotFound();
         if (!c.BioscoopTips) return new JsonResult(Array.Empty<object>());
         var tips = await new Bioscooptips(bronnen, http, log).HaalAsync(
-            new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord), Vervanger.Voor(v.Id), film.GetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb), ct).ConfigureAwait(false);
+            new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel), Vervanger.Voor(v.Id), film.GetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb), ct).ConfigureAwait(false);
         return new JsonResult(tips.Select(t => new { titel = t.Titel, soort = t.Soort, beschrijving = t.Beschrijving, poster = t.Poster }));
     }
 

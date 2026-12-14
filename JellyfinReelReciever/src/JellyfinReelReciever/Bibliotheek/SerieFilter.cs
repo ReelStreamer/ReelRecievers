@@ -51,7 +51,7 @@ public class SerieFilter(ILibraryManager bibliotheek, IFileSystem bestanden, ILo
         try
         {
             if (Gevuld.TryGetValue(id, out toen) && DateTime.UtcNow - toen < TimeSpan.FromHours(6)) return;
-            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
             var nieuw = await SerieVuller.VulAsync(client, serie.Path, c.JellyfinAdres, c.Geheim, ct).ConfigureAwait(false);
             if (nieuw > 0)
             {

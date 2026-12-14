@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 namespace ReelReciever.Core.Nzb;
 
-public sealed record Verbinding(string ServerUrl, string Gebruiker, string Wachtwoord);
+/// <summary>Met een API-sleutel is geen naam en wachtwoord nodig.</summary>
+public sealed record Verbinding(string ServerUrl, string Gebruiker, string Wachtwoord, string ApiSleutel = "");
 
 public sealed record Spot(string MessageId, string Titel, long Grootte, int Versies);
 

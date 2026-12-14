@@ -23,8 +23,20 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         ? u.ToString().TrimEnd('/')
         : throw new NzbFout("Het adres van ReelStreamer is ongeldig.");
 
+    private bool MetSleutel => !string.IsNullOrWhiteSpace(verbinding.ApiSleutel);
+
     public async Task AanmeldenAsync(CancellationToken ct)
     {
+        if (MetSleutel)
+        {
+            // Niets om aan te melden; wel meteen merken of de sleutel werkt.
+            _aangemeld = true;
+            using var proef = await StuurAsync(HttpMethod.Get, "/api/spots?perPagina=1", null, ct).ConfigureAwait(false);
+            if (proef.IsSuccessStatusCode) return;
+            _aangemeld = false;
+            throw new NzbFout($"ReelStreamer weigert de API-sleutel (HTTP {(int)proef.StatusCode}).");
+        }
+
         using var r = await _http.PostAsJsonAsync(Basis + "/api/aanmelden",
             new { naam = verbinding.Gebruiker, wachtwoord = verbinding.Wachtwoord }, ct).ConfigureAwait(false);
         if (!r.IsSuccessStatusCode)
@@ -86,6 +98,7 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
     {
         await ZorgAangemeldAsync(ct).ConfigureAwait(false);
         using var v = new HttpRequestMessage(methode, Basis + pad) { Content = inhoud is null ? null : JsonContent.Create(inhoud) };
+        if (MetSleutel) v.Headers.Authorization = new("Bearer", verbinding.ApiSleutel.Trim());
         return await _http.SendAsync(v, ct).ConfigureAwait(false);
     }
 

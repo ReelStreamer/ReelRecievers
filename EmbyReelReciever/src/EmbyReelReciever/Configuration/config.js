@@ -1,7 +1,7 @@
 define(['baseView', 'emby-input', 'emby-button', 'emby-select', 'emby-checkbox'], function (BaseView) {
     'use strict';
     var ID = '5b0e6c1a-2f4d-4c8e-9a51-7d3f2b9c8e14';
-    var VELDEN = ['ServerUrl', 'Gebruiker', 'Wachtwoord', 'Filmmap', 'Seriemap', 'MaxFilms', 'EmbyAdres'];
+    var VELDEN = ['ServerUrl', 'ApiSleutel', 'Gebruiker', 'Wachtwoord', 'Filmmap', 'Seriemap', 'MaxFilms', 'EmbyAdres'];
 
     function View(view) {
         BaseView.apply(this, arguments);

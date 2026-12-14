@@ -26,7 +26,7 @@ public class SpeelController : ControllerBase
         if (c is null || !SpeelAdres.Klopt(id, k, c.Geheim, bestand)) return NotFound();
         try
         {
-            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
             var uit = await SpeelAdressen.BepaalAsync(client, id, bestand, magDownloaden: true, ct).ConfigureAwait(false);
             // Gecomprimeerd: de download loopt nu; later opnieuw afspelen.
             return uit.Adres is null ? StatusCode(503, uit.Voortgang) : Redirect(uit.Adres);

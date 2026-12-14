@@ -27,7 +27,7 @@ public class AlleFilmsTaak(ILibraryManager bibliotheek) : IScheduledTask
         var c = plugin?.Configuration;
         if (c is null || !c.AlleFilms) return;
         TaakHulp.Controleer(plugin!);
-        using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+        using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
         var opdracht = new AlleFilmsOpdracht(c.Filmmap, c.JellyfinAdres, c.Geheim, c.MaxFilms);
         await AlleFilms.VulAsync(client, opdracht, progress, cancellationToken).ConfigureAwait(false);
         bibliotheek.QueueLibraryScan();

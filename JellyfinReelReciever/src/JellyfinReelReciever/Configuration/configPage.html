@@ -21,22 +21,25 @@
             <form id="nzbForm">
                 <div class="inputContainer"><input is="emby-input" type="text" id="ServerUrl" label="Adres van ReelStreamer (intern)" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop de Jellyfin-server ReelStreamer bereikt, bijvoorbeeld http://192.168.1.10:8100. Dit adres komt ook in de .strm-bestanden, dus apparaten die rechtstreeks afspelen moeten het kunnen bereiken.</details></div>
-                <div class="inputContainer"><input is="emby-input" type="text" id="WebAdres" label="Webadres van ReelStreamer (https)" autocomplete="off" />
-                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres dat je in de browser gebruikt, bijvoorbeeld https://nzb.jouwdomein.nl. Alleen nodig voor de webplayer in het menu ReelStreamer. Liefst op hetzelfde hoofddomein als Jellyfin.</details></div>
-                <div class="inputContainer"><input is="emby-input" type="text" id="Gebruiker" label="ReelStreamer-gebruikersnaam" autocomplete="off" />
-                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een account van ReelStreamer, niet van Jellyfin. Maak daar bij voorkeur een eigen gebruiker met de rol gebruiker.</details></div>
-                <div class="inputContainer"><input is="emby-input" type="password" id="Wachtwoord" label="ReelStreamer-wachtwoord" autocomplete="new-password" />
-                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het wachtwoord van dat ReelStreamer-account, niet dat van Jellyfin. Het wordt leesbaar bewaard in de configuratie van Jellyfin.</details></div>
+                <button is="emby-button" type="button" class="raised" id="zoekServer"><span>Zoek ReelStreamer in het netwerk</span></button>
+                <div id="servers"></div>
+                <div class="inputContainer"><input is="emby-input" type="password" id="ApiSleutel" label="API-sleutel" autocomplete="new-password" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Maak hem in ReelStreamer bij Gebruikers &rarr; Mijn API-sleutels en plak hem hier.</details></div>
                 <div class="inputContainer"><input is="emby-input" type="text" id="Filmmap" label="Map van de filmbibliotheek in Jellyfin" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een map op de Jellyfin-server die als filmbibliotheek is toegevoegd en waarin Jellyfin mag schrijven, bijvoorbeeld /srv/media/nzbfilms. Hier komen de .strm-bestanden.</details></div>
                 <div class="inputContainer"><input is="emby-input" type="text" id="Seriemap" label="Map van de seriebibliotheek in Jellyfin" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een andere map dan die van de films, in Jellyfin toegevoegd als bibliotheek van het type Shows, bijvoorbeeld /srv/media/nzbseries.</details></div>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleFilms" /><span>Alle films in de bibliotheek zetten</span></label>
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer. Een film wordt pas bij het afspelen voorbereid.</details>
-                <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxFilms" label="Maximaal aantal films" />
-                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles; dat duurt uren.</details></div>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleSeries" /><span>Alle series in de bibliotheek zetten</span></label>
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Maakt per serie een map; de afleveringen verschijnen als je de serie opent. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
+                <details style="margin:1.5em 0"><summary>Geavanceerd</summary>
+                <div class="inputContainer"><input is="emby-input" type="text" id="JellyfinAdres" label="Adres van Jellyfin voor de spelers" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop je tv en andere apparaten Jellyfin bereiken, bijvoorbeeld http://192.168.1.20:8096.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="text" id="WebAdres" label="Webadres van ReelStreamer (https)" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres dat je in de browser gebruikt, bijvoorbeeld https://nzb.jouwdomein.nl. Alleen nodig voor de webplayer in het menu ReelStreamer. Liefst op hetzelfde hoofddomein als Jellyfin.</details></div>
+                <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxFilms" label="Maximaal aantal films" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles; dat duurt uren.</details></div>
                 <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxSeries" label="Maximaal aantal series" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles.</details></div>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="Voorbereiden" /><span>Voorbereiden zodra de filmpagina opent</span></label>
@@ -47,8 +50,7 @@
                     <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="DatabaseZoeken" /><span>Zelf zoeken als Meilisearch niets vindt</span></label>
                     <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Aan: vindt Meilisearch niets, dan zoekt Jellyfin ook in de database (grondiger, maar trager). Uit: sneller. Dit is een instelling van Jellyfin zelf.</details>
                 </div>
-                <div class="inputContainer"><input is="emby-input" type="text" id="JellyfinAdres" label="Adres van Jellyfin voor de spelers" autocomplete="off" />
-                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop je tv en andere apparaten Jellyfin bereiken, bijvoorbeeld http://192.168.1.20:8096.</details></div>
+                </details>
                 <button is="emby-button" type="submit" class="raised button-submit block"><span>Opslaan en verbinding testen</span></button>
             </form>
         </div>
@@ -56,7 +58,7 @@
     <script>
     (function () {
         var id = 'ea738ef7-dda3-485e-9b32-3ca31281475c';
-        var velden = ['ServerUrl', 'WebAdres', 'Gebruiker', 'Wachtwoord', 'Filmmap', 'Seriemap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres'];
+        var velden = ['ServerUrl', 'WebAdres', 'ApiSleutel', 'Filmmap', 'Seriemap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres'];
         var page = document.querySelector('#nzbPage');
         var el = function (naam) { return page.querySelector('#' + naam); };
         var meld = function (tekst) { el('nzbStatus').textContent = tekst; };
@@ -120,7 +122,21 @@
                 el('DatabaseZoeken').checked = s.EnableDatabaseSearchFallback;
                 el('zoekBlok').style.display = '';
             });
-            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('Voorbereiden').checked = c.Voorbereiden !== false; el('StopDownloaden').checked = !!c.StopDownloaden; el('BioscoopTips').checked = !!c.BioscoopTips; });
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('Voorbereiden').checked = c.Voorbereiden !== false; el('StopDownloaden').checked = !!c.StopDownloaden; el('BioscoopTips').checked = !!c.BioscoopTips; if (!c.JellyfinAdres) el('JellyfinAdres').value = ApiClient.serverAddress(); });
+        });
+        el('zoekServer').addEventListener('click', function () {
+            meld('Zoeken in het netwerk...');
+            vraag({ type: 'GET', url: url('Zoek') }).then(function (r) {
+                el('servers').replaceChildren.apply(el('servers'), r.servers.map(function (s) {
+                    var knop = document.createElement('button');
+                    knop.type = 'button';
+                    knop.className = 'raised emby-button';
+                    knop.textContent = s.naam + ' (' + s.adres + ', versie ' + s.versie + ')';
+                    knop.addEventListener('click', function () { el('ServerUrl').value = s.adres; meld('Adres ingevuld: ' + s.adres); });
+                    return knop;
+                }));
+                meld(r.servers.length ? r.servers.length + ' gevonden; klik om het adres in te vullen.' : 'Niets gevonden. Vul het adres zelf in.');
+            }, fout);
         });
         el('nzbForm').addEventListener('submit', function (e) {
             e.preventDefault();

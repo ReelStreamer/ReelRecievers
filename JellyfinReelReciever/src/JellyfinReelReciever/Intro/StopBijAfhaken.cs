@@ -50,7 +50,7 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
             if (bibliotheek.GetItemById(filmId) is not { } film || await SpeelVerwijzing.LeesAsync(film.Path).ConfigureAwait(false) is not { } v) return;
 
             using var grens = new CancellationTokenSource(TimeSpan.FromMinutes(1));
-            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
             var nzb = await client.HaalNzbAsync(Vervanger.Voor(v.Id), grens.Token).ConfigureAwait(false);
             var stand = await client.BestaandeDownloadAsync(nzb.Id, grens.Token).ConfigureAwait(false);
             if (stand is null || stand.Fase is "klaar" or "fout") return;

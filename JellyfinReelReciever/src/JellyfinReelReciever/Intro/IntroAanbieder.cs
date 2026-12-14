@@ -36,7 +36,7 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
         try
         {
             if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v) return [];
-            var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord);
+            var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel);
             using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             using var client = new NzbClient(verbinding);
             if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, grens.Token).ConfigureAwait(false) is not null) return [];

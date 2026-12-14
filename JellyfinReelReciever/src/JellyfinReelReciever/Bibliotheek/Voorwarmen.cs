@@ -46,7 +46,7 @@ public class Voorwarmen(ILibraryManager bibliotheek, IFileSystem bestanden, ILog
         try
         {
             using var grens = new CancellationTokenSource(TimeSpan.FromMinutes(1));
-            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord));
+            using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
             var uit = await SpeelAdressen.BepaalAsync(client, v.Id, v.Bestand, magDownloaden: false, grens.Token).ConfigureAwait(false);
             if (uit.Adres is null || video.GetMediaStreams().Any()) return;
             var opties = new MetadataRefreshOptions(new DirectoryService(bestanden)) { EnableRemoteContentProbe = true };

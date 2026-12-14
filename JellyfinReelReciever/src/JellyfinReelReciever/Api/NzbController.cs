@@ -24,7 +24,7 @@ public class NzbController(ILibraryManager bibliotheek) : ControllerBase
     private static NzbClient Client()
     {
         var c = Plugin.Instance?.Configuration ?? throw new NzbFout("De plugin is niet geladen.");
-        return new NzbClient(new Verbinding(c.ServerUrl, c.Gebruiker, c.Wachtwoord));
+        return new NzbClient(new Verbinding(c.ServerUrl, c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
     }
 
     [HttpGet("Test")]
@@ -33,6 +33,9 @@ public class NzbController(ILibraryManager bibliotheek) : ControllerBase
         await client.AanmeldenAsync(ct).ConfigureAwait(false);
         return Ok(new { melding = "Verbonden met ReelStreamer." });
     });
+
+    [HttpGet("Zoek")]
+    public async Task<ActionResult> Zoek(CancellationToken ct) => Ok(new { servers = await ServerZoeker.ZoekAsync(ct).ConfigureAwait(false) });
 
     [HttpGet("Search")]
     public Task<ActionResult> Search(string? q, string? soort, int pagina, CancellationToken ct) => Uitvoeren(async client =>
