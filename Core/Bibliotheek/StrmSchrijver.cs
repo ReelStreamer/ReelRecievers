@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Schrijft .strm-bestanden met veilige namen.</summary>
 public static class StrmSchrijver

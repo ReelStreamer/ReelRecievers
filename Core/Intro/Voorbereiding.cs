@@ -3,10 +3,10 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Bibliotheek;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Bibliotheek;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Intro;
+namespace ReelReciever.Core.Intro;
 
 /// <summary>Kijkt of een release kan spelen; zo niet, dan start of volgt dit de download.</summary>
 public static class Voorbereiding
@@ -29,7 +29,7 @@ public static class Voorbereiding
         }
         catch (Exception e) when (e is HttpRequestException or IOException or System.Text.Json.JsonException)
         {
-            return new("NZBstreamer is even niet bereikbaar…");
+            return new("ReelStreamer is even niet bereikbaar…");
         }
     }
 }

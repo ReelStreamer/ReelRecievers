@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace NZBReciever.Core.Nzb;
+namespace ReelReciever.Core.Nzb;
 
 public sealed record Verbinding(string ServerUrl, string Gebruiker, string Wachtwoord);
 

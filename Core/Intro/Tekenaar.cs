@@ -1,10 +1,10 @@
 using System;
 using System.Globalization;
 using System.IO;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 using SkiaSharp;
 
-namespace NZBReciever.Core.Intro;
+namespace ReelReciever.Core.Intro;
 
 /// <summary>Wat er vast op het scherm staat.</summary>
 public sealed record Beeld(string Titel, string? Poster);

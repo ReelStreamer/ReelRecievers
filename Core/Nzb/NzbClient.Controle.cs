@@ -6,12 +6,12 @@ using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Nzb;
+namespace ReelReciever.Core.Nzb;
 
-/// <summary>De controle van NZBstreamer of een release nog compleet op de newsserver staat.</summary>
+/// <summary>De controle van ReelStreamer of een release nog compleet op de newsserver staat.</summary>
 public sealed partial class NzbClient
 {
-    /// <summary>Test nu een steekproef van segmenten; null als NZBstreamer dat niet kon.</summary>
+    /// <summary>Test nu een steekproef van segmenten; null als ReelStreamer dat niet kon.</summary>
     public async Task<Beschikbaarheid?> ControleerAsync(string nzbId, CancellationToken ct)
     {
         using var r = await StuurAsync(HttpMethod.Post, $"/api/nzb/{Uri.EscapeDataString(nzbId)}/beschikbaarheid", null, ct).ConfigureAwait(false);

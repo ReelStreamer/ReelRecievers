@@ -4,9 +4,9 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Nzb;
+namespace ReelReciever.Core.Nzb;
 
-/// <summary>Bioscooptrailers van de NZBstreamer-plugin "trailer", zoals de webplayer.</summary>
+/// <summary>Bioscooptrailers van de ReelStreamer-plugin "trailer", zoals de webplayer.</summary>
 public sealed partial class NzbClient
 {
     public async Task<List<Trailer>> TrailersAsync(string nzbId, string? tmdb, string gezien, CancellationToken ct)

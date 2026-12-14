@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Text;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 public static class Srt
 {

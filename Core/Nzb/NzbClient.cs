@@ -7,9 +7,9 @@ using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Nzb;
+namespace ReelReciever.Core.Nzb;
 
-/// <summary>Praat met NZBstreamer als aangemelde gebruiker.</summary>
+/// <summary>Praat met ReelStreamer als aangemelde gebruiker.</summary>
 public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
 {
     private readonly HttpClient _http = new(new HttpClientHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false })
@@ -21,7 +21,7 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
 
     private string Basis => Uri.TryCreate(verbinding.ServerUrl.TrimEnd('/'), UriKind.Absolute, out var u) && u.Scheme is "http" or "https"
         ? u.ToString().TrimEnd('/')
-        : throw new NzbFout("Het adres van NZBstreamer is ongeldig.");
+        : throw new NzbFout("Het adres van ReelStreamer is ongeldig.");
 
     public async Task AanmeldenAsync(CancellationToken ct)
     {
@@ -29,7 +29,7 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
             new { naam = verbinding.Gebruiker, wachtwoord = verbinding.Wachtwoord }, ct).ConfigureAwait(false);
         if (!r.IsSuccessStatusCode)
         {
-            throw new NzbFout($"Aanmelden bij NZBstreamer mislukt (HTTP {(int)r.StatusCode}).");
+            throw new NzbFout($"Aanmelden bij ReelStreamer mislukt (HTTP {(int)r.StatusCode}).");
         }
 
         _aangemeld = true;
@@ -39,7 +39,7 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         VraagAsync<SpotLijst>(HttpMethod.Get,
             $"/api/spots?categorie=0&sub={(serie ? "z1" : "z0")}&gegroepeerd=true&perPagina=24&pagina={Math.Max(1, pagina)}&q={Uri.EscapeDataString(tekst)}", null, ct);
 
-    /// <summary>TMDB-gegevens per spot; leeg als NZBstreamer geen TMDB heeft ingesteld.</summary>
+    /// <summary>TMDB-gegevens per spot; leeg als ReelStreamer geen TMDB heeft ingesteld.</summary>
     public async Task<IReadOnlyDictionary<string, FilmInfo>> InfoAsync(IEnumerable<string> ids, CancellationToken ct)
     {
         try
@@ -76,10 +76,10 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         using var r = await StuurAsync(methode, pad, inhoud, ct).ConfigureAwait(false);
         if (!r.IsSuccessStatusCode)
         {
-            throw new NzbFout($"NZBstreamer gaf HTTP {(int)r.StatusCode}.");
+            throw new NzbFout($"ReelStreamer gaf HTTP {(int)r.StatusCode}.");
         }
 
-        return await r.Content.ReadFromJsonAsync<T>(ct).ConfigureAwait(false) ?? throw new NzbFout("Leeg antwoord van NZBstreamer.");
+        return await r.Content.ReadFromJsonAsync<T>(ct).ConfigureAwait(false) ?? throw new NzbFout("Leeg antwoord van ReelStreamer.");
     }
 
     private async Task<HttpResponseMessage> StuurAsync(HttpMethod methode, string pad, object? inhoud, CancellationToken ct)

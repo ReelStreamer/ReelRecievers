@@ -1,9 +1,9 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Adres is null zolang de download nog loopt; Voortgang zegt dan hoe ver.</summary>
 public sealed record Afspelen(string? Adres, string Voortgang);
@@ -41,7 +41,7 @@ public static class AfspeelAdres
         }
 
         var video = stand.Bestanden.FirstOrDefault(b => b.Naam == stand.Video)
-            ?? throw new NzbFout("De download is klaar, maar het videobestand is niet opvraagbaar. Wis de download in NZBstreamer en probeer opnieuw.");
+            ?? throw new NzbFout("De download is klaar, maar het videobestand is niet opvraagbaar. Wis de download in ReelStreamer en probeer opnieuw.");
         var adres = await client.StreamAdresAsync(nzbId, ct).ConfigureAwait(false);
         return new(Download.Adres(adres, video.Nr), string.Empty);
     }

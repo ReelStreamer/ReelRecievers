@@ -1,7 +1,7 @@
 using System;
 using SkiaSharp;
 
-namespace NZBReciever.Core.Intro;
+namespace ReelReciever.Core.Intro;
 
 /// <summary>Het beeld met een bioscooptip; onderaan blijft de voortgang van de eigen film staan.</summary>
 public sealed partial class Tekenaar

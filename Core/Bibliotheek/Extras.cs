@@ -5,9 +5,9 @@ using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Poster, nfo en ondertitels naast de .strm. Lukt iets niet, dan blijft de film gewoon toegevoegd.</summary>
 public static class Extras

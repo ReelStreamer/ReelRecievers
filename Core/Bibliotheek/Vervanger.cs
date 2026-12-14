@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Is de release van een film niet meer compleet, dan speelt een andere release van dezelfde film.</summary>
 public static class Vervanger

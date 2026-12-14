@@ -4,9 +4,9 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Zet de afleveringen van één serie in zijn map: eerst losse, dan wat alleen in seizoenspakketten zit.</summary>
 public static class SerieVuller
@@ -29,6 +29,7 @@ public static class SerieVuller
     /// <summary>Geeft het aantal nieuwe afleveringen.</summary>
     public static async Task<int> VulAsync(NzbClient client, string serieMap, string jellyfin, string geheim, CancellationToken ct)
     {
+        OudeNaam.HernoemSleutels(serieMap);
         var spots = new List<AfleveringSpot>();
         foreach (var sleutel in await File.ReadAllLinesAsync(Path.Combine(serieMap, AlleSeries.Sleutelbestand), ct).ConfigureAwait(false))
         {

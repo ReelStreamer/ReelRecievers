@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Xml.Linq;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>movie.nfo of tvshow.nfo, zodat Jellyfin de titel goed herkent.</summary>
 public static class Nfo

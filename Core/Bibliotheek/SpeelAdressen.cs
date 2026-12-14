@@ -2,9 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Onthoudt de streamadressen, gedeeld door het afspelen en het voorbereiden.</summary>
 public static class SpeelAdressen
@@ -18,7 +18,7 @@ public static class SpeelAdressen
     private static string Sleutel(string id, string? bestand) => id + "\n" + bestand;
 
     /// <summary>
-    /// Het onthouden adres, mits het nog werkt. NZBstreamer kan de download intussen opgeruimd of de sleutel
+    /// Het onthouden adres, mits het nog werkt. ReelStreamer kan de download intussen opgeruimd of de sleutel
     /// ingetrokken hebben; dan vergeten we alles van deze release.
     /// </summary>
     public static async Task<string?> BekendAsync(NzbClient client, string id, string? bestand, CancellationToken ct)

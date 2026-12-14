@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Core/ReelReciever.Core.csproj" />
+  <Project Path="EmbyReelReciever/src/EmbyReelReciever/EmbyReelReciever.csproj" />
+  <Project Path="JellyfinReelReciever/src/JellyfinReelReciever/JellyfinReelReciever.csproj" />
+  <Project Path="JellyfinReelReciever/tests/JellyfinReelReciever.Tests.csproj" />
+</Solution>

@@ -8,12 +8,12 @@ using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Nzb;
+namespace ReelReciever.Core.Nzb;
 
 /// <summary>Bestanden van een release, en releases die eerst gedownload moeten worden.</summary>
 public sealed partial class NzbClient
 {
-    /// <summary>Vraagt één byte op: pas bij het openen merkt NZBstreamer dat iets niet te streamen is.</summary>
+    /// <summary>Vraagt één byte op: pas bij het openen merkt ReelStreamer dat iets niet te streamen is.</summary>
     public async Task<bool> DirectTeStreamenAsync(string nzbId, string? bestand, CancellationToken ct)
     {
         await ZorgAangemeldAsync(ct).ConfigureAwait(false);
@@ -31,7 +31,7 @@ public sealed partial class NzbClient
         {
             // De reden van de server ("staat niet meer op de newsserver") zegt de kijker meer dan een code.
             throw new NzbFout(string.IsNullOrWhiteSpace(weigering?.Melding)
-                ? $"NZBstreamer kan de release niet openen (HTTP {(int)r.StatusCode})."
+                ? $"ReelStreamer kan de release niet openen (HTTP {(int)r.StatusCode})."
                 : weigering!.Melding!);
         }
 
@@ -84,7 +84,7 @@ public sealed partial class NzbClient
     public async Task WisDownloadAsync(string nzbId, CancellationToken ct)
     {
         using var r = await StuurAsync(HttpMethod.Delete, $"/api/download/{Uri.EscapeDataString(nzbId)}", null, ct).ConfigureAwait(false);
-        if (!r.IsSuccessStatusCode) throw new NzbFout($"NZBstreamer kon de download niet wissen (HTTP {(int)r.StatusCode}).");
+        if (!r.IsSuccessStatusCode) throw new NzbFout($"ReelStreamer kon de download niet wissen (HTTP {(int)r.StatusCode}).");
     }
 
     /// <summary>Start de download, of geeft de stand van een lopende.</summary>

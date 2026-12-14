@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Intro;
+namespace ReelReciever.Core.Intro;
 
 /// <summary>Een film die in de bioscoop draait of komt.</summary>
 public sealed record Tip(string Titel, string Soort, string? Beschrijving, byte[]? Poster);

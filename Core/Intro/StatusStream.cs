@@ -6,7 +6,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Intro;
+namespace ReelReciever.Core.Intro;
 
 /// <summary>De stand van het voorbereiden. Klaar = de film kan beginnen; Mislukt = ophouden.</summary>
 public sealed record Stand(string Regel, bool Klaar = false, bool Mislukt = false, Nzb.DownloadStatus? Detail = null, bool Wachtwoord = false);

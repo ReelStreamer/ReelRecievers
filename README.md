@@ -1,10 +1,10 @@
-# NZBRecievers
+# ReelRecievers
 
-Receivers voor NZBstreamer.
+Receivers voor ReelStreamer.
 
-- JellyfinNZBReciever: Jellyfin-plugin
-- KodiNZBReciever: nog niet gestart
+- JellyfinReelReciever: Jellyfin-plugin
+- KodiReelReciever: nog niet gestart
 
 ## Indeling
 
-`NZBReciever.slnx` bevat `Core/` (praat met NZBstreamer, bouwt de bibliotheek en tekent het wachtbeeld) en een project per plugin.
+`ReelReciever.slnx` bevat `Core/` (praat met ReelStreamer, bouwt de bibliotheek en tekent het wachtbeeld) en een project per plugin.

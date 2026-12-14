@@ -4,9 +4,9 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Nzb;
+namespace ReelReciever.Core.Nzb;
 
-/// <summary>Het serieoverzicht van NZBstreamer: seizoen en aflevering komen uit de spottitels.</summary>
+/// <summary>Het serieoverzicht van ReelStreamer: seizoen en aflevering komen uit de spottitels.</summary>
 public sealed partial class NzbClient
 {
     public Task<SerieLijst> SeriesAsync(int pagina, CancellationToken ct) =>

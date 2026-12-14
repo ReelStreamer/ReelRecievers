@@ -2,13 +2,13 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Adres in de .strm van "alle films": pas bij afspelen wordt de NZB opgehaald.</summary>
 public static class SpeelAdres
 {
     /// <summary>De route van de plugin die afspeelt; een andere mediaserverplugin zet hier zijn eigen naam.</summary>
-    public static string Route { get; set; } = "JellyfinNZBReciever";
+    public static string Route { get; set; } = "JellyfinReelReciever";
 
     public static string Maak(string jellyfin, string messageId, string geheim, string? bestand = null) =>
         $"{jellyfin.Trim().TrimEnd('/')}/{Route}/Speel?id={Uri.EscapeDataString(messageId)}&k={Teken(Inhoud(messageId, bestand), geheim)}"

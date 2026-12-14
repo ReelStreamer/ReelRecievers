@@ -4,12 +4,12 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Haalt een paar pagina's vooruit op terwijl de vorige nog wordt verwerkt; de volgorde blijft gelijk.</summary>
 public static class Vooruit
 {
-    /// <summary>Niet hoger: elke pagina kost NZBstreamer ook rekenwerk.</summary>
+    /// <summary>Niet hoger: elke pagina kost ReelStreamer ook rekenwerk.</summary>
     public const int Tegelijk = 3;
 
     /// <param name="haal">Geeft pagina n, of null als er niets meer is.</param>

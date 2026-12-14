@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 public sealed record Aflevering(int Seizoen, int Nummer);
 

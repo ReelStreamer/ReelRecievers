@@ -1,0 +1,12 @@
+{
+  "category": "MoviesAndShows",
+  "description": "ReelStreamer als bron in Jellyfin.",
+  "guid": "ea738ef7-dda3-485e-9b32-3ca31281475c",
+  "name": "JellyfinReelReciever",
+  "overview": "ReelStreamer in Jellyfin",
+  "owner": "strammermax",
+  "targetAbi": "12.2.0.0",
+  "version": "0.4.0.0",
+  "status": "Active",
+  "assemblies": []
+}

@@ -3,13 +3,13 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 public sealed record AlleFilmsOpdracht(string Map, string Jellyfin, string Geheim, int Maximum);
 
-/// <summary>Zet de films van NZBstreamer (nieuwste eerst) als .strm en .nfo in de bibliotheek.</summary>
+/// <summary>Zet de films van ReelStreamer (nieuwste eerst) als .strm en .nfo in de bibliotheek.</summary>
 public static class AlleFilms
 {
     public static async Task<int> VulAsync(NzbClient client, AlleFilmsOpdracht o, IProgress<double> voortgang, CancellationToken ct)

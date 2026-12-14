@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 /// <summary>Bestanden is null zolang de download nog loopt; Voortgang zegt dan hoe ver.</summary>
 public sealed record Stand(string? Video, IReadOnlyList<DownloadBestand>? Bestanden, string Voortgang, DownloadStatus? Status = null);

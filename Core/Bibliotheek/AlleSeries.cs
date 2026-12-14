@@ -3,17 +3,17 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Bibliotheek;
+namespace ReelReciever.Core.Bibliotheek;
 
 public sealed record AlleSeriesOpdracht(string Map, int Maximum);
 
 /// <summary>Maakt per unieke serie (nieuwste eerst) een map; de afleveringen komen pas bij het openen.</summary>
 public static class AlleSeries
 {
-    /// <summary>In de seriemap: de sleutels van NZBstreamer die bij deze serie horen, één per regel.</summary>
-    public const string Sleutelbestand = "nzbstreamer.sleutels";
+    /// <summary>In de seriemap: de sleutels van ReelStreamer die bij deze serie horen, één per regel.</summary>
+    public const string Sleutelbestand = "reelstreamer.sleutels";
 
     public static async Task<int> VulAsync(NzbClient client, AlleSeriesOpdracht o, IProgress<double> voortgang, CancellationToken ct)
     {
@@ -43,6 +43,7 @@ public static class AlleSeries
         Directory.CreateDirectory(map);
         var tvshow = Path.Combine(map, "tvshow.nfo");
         if (!File.Exists(tvshow)) await File.WriteAllTextAsync(tvshow, nfo, ct).ConfigureAwait(false);
+        OudeNaam.HernoemSleutels(map);
         var sleutels = Path.Combine(map, Sleutelbestand);
         if (!File.Exists(sleutels) || !(await File.ReadAllLinesAsync(sleutels, ct).ConfigureAwait(false)).Contains(sleutel))
         {

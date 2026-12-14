@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using NZBReciever.Core.Nzb;
+using ReelReciever.Core.Nzb;
 
-namespace NZBReciever.Core.Intro;
+namespace ReelReciever.Core.Intro;
 
-/// <summary>De meldingen van het wachtscherm, gelijk aan die van de webplayer van NZBstreamer.</summary>
+/// <summary>De meldingen van het wachtscherm, gelijk aan die van de webplayer van ReelStreamer.</summary>
 public static class Teksten
 {
-    public const string Laden = "Laden… De eerste keer leest NZBstreamer de bestanden van de release. Dat kan tot een halve minuut duren.";
-    public const string Gecomprimeerd = "Archief is gecomprimeerd: kan niet direct streamen. NZBstreamer downloadt hem eerst; daarna begint de film vanzelf.";
+    public const string Laden = "Laden… De eerste keer leest ReelStreamer de bestanden van de release. Dat kan tot een halve minuut duren.";
+    public const string Gecomprimeerd = "Archief is gecomprimeerd: kan niet direct streamen. ReelStreamer downloadt hem eerst; daarna begint de film vanzelf.";
     public const string Wachtwoord = "Deze NZB bevat een wachtwoord; de server probeert dat eerst automatisch.";
 
     private static readonly CultureInfo Nl = CultureInfo.GetCultureInfo("nl-NL");
