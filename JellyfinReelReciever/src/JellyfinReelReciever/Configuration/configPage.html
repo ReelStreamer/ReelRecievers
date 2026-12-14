@@ -33,6 +33,10 @@
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer. Een film wordt pas bij het afspelen voorbereid.</details>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleSeries" /><span>Alle series in de bibliotheek zetten</span></label>
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Maakt per serie een map; de afleveringen verschijnen als je de serie opent. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
+                <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="LokaleMedia" /><span>Lokale films en series van ReelStreamer tonen</span></label>
+                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>De mappen die in ReelStreamer bij Lokale media op &quot;Mag gestreamd worden&quot; staan. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
+                <div class="inputContainer"><input is="emby-input" type="text" id="Lokaalmap" label="Map voor lokale media in Jellyfin" autocomplete="off" />
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een lege map op de Jellyfin-server waarin Jellyfin mag schrijven. Elke soort krijgt een submap (bijvoorbeeld Films en Series). Voeg na de eerste keer elke submap als eigen bibliotheek toe.</details></div>
                 <details style="margin:1.5em 0"><summary>Geavanceerd</summary>
                 <div class="inputContainer"><input is="emby-input" type="text" id="JellyfinAdres" label="Adres van Jellyfin voor de spelers" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop je tv en andere apparaten Jellyfin bereiken, bijvoorbeeld http://192.168.1.20:8096.</details></div>
@@ -58,7 +62,7 @@
     <script>
     (function () {
         var id = 'ea738ef7-dda3-485e-9b32-3ca31281475c';
-        var velden = ['ServerUrl', 'WebAdres', 'ApiSleutel', 'Filmmap', 'Seriemap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres'];
+        var velden = ['ServerUrl', 'WebAdres', 'ApiSleutel', 'Filmmap', 'Seriemap', 'Lokaalmap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres'];
         var page = document.querySelector('#nzbPage');
         var el = function (naam) { return page.querySelector('#' + naam); };
         var meld = function (tekst) { el('nzbStatus').textContent = tekst; };
@@ -125,7 +129,7 @@
                 el('DatabaseZoeken').checked = s.EnableDatabaseSearchFallback;
                 el('zoekBlok').style.display = '';
             });
-            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('Voorbereiden').checked = c.Voorbereiden !== false; el('StopDownloaden').checked = !!c.StopDownloaden; el('BioscoopTips').checked = !!c.BioscoopTips; if (!c.JellyfinAdres) el('JellyfinAdres').value = ApiClient.serverAddress(); });
+            ApiClient.getPluginConfiguration(id).then(function (c) { velden.forEach(function (v) { el(v).value = c[v] === undefined ? '' : c[v]; }); el('AlleFilms').checked = !!c.AlleFilms; el('AlleSeries').checked = !!c.AlleSeries; el('LokaleMedia').checked = !!c.LokaleMedia; el('Voorbereiden').checked = c.Voorbereiden !== false; el('StopDownloaden').checked = !!c.StopDownloaden; el('BioscoopTips').checked = !!c.BioscoopTips; if (!c.JellyfinAdres) el('JellyfinAdres').value = ApiClient.serverAddress(); });
         });
         el('zoekServer').addEventListener('click', function () {
             meld('Zoeken in het netwerk...');
@@ -149,6 +153,7 @@
                 c.AlleFilms = el('AlleFilms').checked;
                 c.MaxSeries = parseInt(el('MaxSeries').value, 10) || 0;
                 c.AlleSeries = el('AlleSeries').checked;
+                c.LokaleMedia = el('LokaleMedia').checked;
                 c.Voorbereiden = el('Voorbereiden').checked;
                 c.StopDownloaden = el('StopDownloaden').checked;
                 c.BioscoopTips = el('BioscoopTips').checked;

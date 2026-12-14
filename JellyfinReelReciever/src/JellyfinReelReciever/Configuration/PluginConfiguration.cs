@@ -34,6 +34,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Alle series (losse afleveringen) dagelijks in de seriebibliotheek zetten.</summary>
     public bool AlleSeries { get; set; }
 
+    /// <summary>De lokale films en series van ReelStreamer dagelijks in de bibliotheek zetten.</summary>
+    public bool LokaleMedia { get; set; }
+
+    /// <summary>Map waarin de .strm-bestanden van de lokale media komen.</summary>
+    public string Lokaalmap { get; set; } = string.Empty;
+
     /// <summary>Een film alvast voorbereiden zodra zijn pagina wordt geopend.</summary>
     public bool Voorbereiden { get; set; } = true;
 
