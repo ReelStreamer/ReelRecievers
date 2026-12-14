@@ -47,7 +47,7 @@
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="BioscoopTips" /><span>Bioscooptips in het wachtscherm (vanaf 2 minuten wachten)</span></label>
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Aan: afspelen start sneller. Ook als je alleen kijkt, wordt de NZB dan al opgehaald; er wordt niets gedownload.</details>
                 <div id="zoekBlok" style="display:none">
-                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="DatabaseZoeken" /><span>Zelf zoeken als Meilisearch niets vindt</span></label>
+                    <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="DatabaseZoeken" /><span>Zelf zoeken als Meilisearch niets vindt (Meilisearch gevonden)</span></label>
                     <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Aan: vindt Meilisearch niets, dan zoekt Jellyfin ook in de database (grondiger, maar trager). Uit: sneller. Dit is een instelling van Jellyfin zelf.</details>
                 </div>
                 </details>
@@ -117,8 +117,11 @@
         }
 
         page.addEventListener('pageshow', function () {
-            ApiClient.getServerConfiguration().then(function (s) {
-                if (s.EnableDatabaseSearchFallback === undefined) return;
+            // Alleen tonen als er ook echt een Meilisearch-plugin draait; anders valt er niets in te stellen.
+            Promise.all([ApiClient.getInstalledPlugins(), ApiClient.getServerConfiguration()]).then(function (uit) {
+                var meili = uit[0].some(function (p) { return /meilisearch/i.test(p.Name) && p.Status === 'Active'; });
+                var s = uit[1];
+                if (!meili || s.EnableDatabaseSearchFallback === undefined) return;
                 el('DatabaseZoeken').checked = s.EnableDatabaseSearchFallback;
                 el('zoekBlok').style.display = '';
             });
