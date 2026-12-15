@@ -1,14 +1,15 @@
 <#
   pwsh release.ps1              testen en bouwen in dist/release/<versie>; er gaat niets naar GitHub
-  pwsh release.ps1 -Publiceer   ook uitbrengen in de openbare Jellyfin-pluginrepository (alleen DLL + meta.json)
+  pwsh release.ps1 -Publiceer   ook uitbrengen als GitHub Release + bijwerken van manifest.json in dit repo
 
-Versie: jjjj.mm.dd.n (n = volgnummer van die dag). De broncode blijft in de privérepo.
+Versie: jjjj.mm.dd.n (n = volgnummer van die dag). manifest.json (naast dit script) is de Jellyfin-pluginrepository:
+https://raw.githubusercontent.com/ReelStreamer/ReelRecievers/main/JellyfinReelReciever/manifest.json
 #>
 param([switch]$Publiceer, [string]$Notities)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location $PSScriptRoot
-$repo = 'strammermax/jellyfin-plugins'
+$repo = 'ReelStreamer/ReelRecievers'
 $naam = 'JellyfinReelReciever'
 
 if ($Publiceer) {
@@ -38,9 +39,7 @@ if (-not $Publiceer) { Write-Host 'Niets naar GitHub gestuurd.'; return }
 
 $tag = "$($naam.ToLower())-v$versie"
 gh release create $tag $zip -R $repo -t "$naam $versie" -n $Notities
-$werk = Join-Path ([IO.Path]::GetTempPath()) "nzbr-manifest-$([guid]::NewGuid().ToString('N'))"
-git clone --quiet "https://github.com/$repo.git" $werk
-$pad = Join-Path $werk 'manifest.json'
+$pad = Join-Path $PSScriptRoot 'manifest.json'
 $manifest = @(Get-Content $pad -Raw | ConvertFrom-Json -DateKind String)
 $plugin = $manifest | Where-Object guid -eq $meta.guid
 if (-not $plugin) { throw 'De plugin staat niet in het manifest.' }
@@ -55,10 +54,9 @@ $regel = [ordered]@{
 }
 $plugin.versions = @($regel) + @($plugin.versions)
 ConvertTo-Json -InputObject $manifest -Depth 6 | Set-Content $pad
-git -C $werk add manifest.json
-git -C $werk commit --quiet -m "$naam $versie"
-git -C $werk push --quiet origin HEAD:main
-Remove-Item $werk -Recurse -Force
+git add $pad
+git commit --quiet -m "Manifest: $naam $versie"
+git push --quiet
 git tag "jellyfin-v$versie"
 git push --quiet origin "jellyfin-v$versie"
 Write-Host "Gepubliceerd: $versie" -ForegroundColor Green

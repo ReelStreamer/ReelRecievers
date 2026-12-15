@@ -3,6 +3,13 @@
 Jellyfin-plugin die films zoekt in ReelStreamer en ze als `.strm` aan een Jellyfin-bibliotheek toevoegt.
 Gebaseerd op de aanpak van StartJellyfinStreamer.
 
+## Installeren in Jellyfin
+
+1. Dashboard → **Plug-ins** → **Repositories** → **+**
+2. Naam: `ReelStreamer`, URL:
+   `https://raw.githubusercontent.com/ReelStreamer/ReelRecievers/main/JellyfinReelReciever/manifest.json`
+3. **Catalogus** → **JellyfinReelReciever** → Installeren, daarna Jellyfin herstarten.
+
 ## Instellen
 
 1. Zet in ReelStreamer accounts aan en maak een eigen account met de rol gebruiker voor Jellyfin.

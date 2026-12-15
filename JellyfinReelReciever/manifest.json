@@ -1,0 +1,52 @@
+[
+  {
+    "guid": "ea738ef7-dda3-485e-9b32-3ca31281475c",
+    "name": "JellyfinReelReciever",
+    "description": "ReelStreamer als bron in Jellyfin.",
+    "overview": "ReelStreamer in Jellyfin",
+    "owner": "strammermax",
+    "category": "MoviesAndShows",
+    "versions": [
+      {
+        "version": "2026.12.14.4",
+        "changelog": "Lokale films en series van ReelStreamer in Jellyfin",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/strammermax/jellyfin-plugins/releases/download/jellyfinreelreciever-v2026.12.14.4/jellyfinreelreciever_2026.12.14.4.zip",
+        "checksum": "8a664250bc57a39fffa01056921cb744",
+        "timestamp": "2026-12-14T20:26:13Z"
+      },
+      {
+        "version": "2026.12.14.3",
+        "changelog": "Hernoemd naar ReelReciever. Aanmelden met een API-sleutel, ReelStreamer zoeken in het netwerk, eenvoudigere instellingen. Vereist ReelStreamer 2026.12.14.4 of nieuwer.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/strammermax/jellyfin-plugins/releases/download/jellyfinreelreciever-v2026.12.14.3/jellyfinreelreciever_2026.12.14.3.zip",
+        "checksum": "4cae4d559fa5dde25151286a95c72919",
+        "timestamp": "2026-12-14T18:42:14Z"
+      },
+      {
+        "version": "2026.12.13.8",
+        "changelog": "Series, alle films in de bibliotheek, nfo, poster en ondertitels, uitleg bij de instellingen, RAR- en gecomprimeerde releases gerepareerd",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/strammermax/jellyfin-plugins/releases/download/jellyfinnzbreciever-v2026.12.13.8/jellyfinnzbreciever_2026.12.13.8.zip",
+        "checksum": "c29ade961b9724cf3c424c7d36aef0b2",
+        "timestamp": "2026-12-13T16:24:39Z"
+      },
+      {
+        "version": "2026.12.13.2",
+        "changelog": "Zoeken, toevoegen als .strm, gecomprimeerde releases en webplayer",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/strammermax/jellyfin-plugins/releases/download/jellyfinnzbreciever-v2026.12.13.2/jellyfinnzbreciever_2026.12.13.2.zip",
+        "checksum": "5d2956545fb13b92db56ded99467be6d",
+        "timestamp": "2026-12-13T15:06:25Z"
+      },
+      {
+        "version": "0.1.0.0",
+        "changelog": "Eerste skelet: laadbare plugin, nog zonder functies",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/strammermax/jellyfin-plugins/releases/download/jellyfinnzbreciever-v0.1.0.0/jellyfinnzbreciever_0.1.0.0.zip",
+        "checksum": "d7c073ec45a821cecca043ed2dce583f",
+        "timestamp": "2026-12-13T14:15:55Z"
+      }
+    ]
+  }
+]
