@@ -21,7 +21,9 @@ public static class Voorbereiding
             wachtwoord = nzb.Wachtwoord;
             if (await client.DirectTeStreamenAsync(nzb.Id, bestand, ct).ConfigureAwait(false)) return new("De film start.", Klaar: true);
             var download = await Download.VolgAsync(client, nzb.Id, ct).ConfigureAwait(false);
-            return download.Bestanden is null ? new(download.Voortgang, Detail: download.Status, Wachtwoord: wachtwoord) : new("De film start.", Klaar: true);
+            // Een pakket met afleveringen heeft meer video's: dat speelt pas als alles is uitgepakt.
+            var teVroeg = download.Bestanden is null && (bestand is not null || download.Status?.Speelbaar != true);
+            return teVroeg ? new(download.Voortgang, Detail: download.Status, Wachtwoord: wachtwoord) : new("De film start.", Klaar: true);
         }
         catch (NzbFout e)
         {

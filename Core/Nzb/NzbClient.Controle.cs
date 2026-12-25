@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading;
@@ -19,11 +18,10 @@ public sealed partial class NzbClient
     }
 
     /// <summary>Andere releases van dezelfde film.</summary>
-    public async Task<IReadOnlyList<string>> VersiesAsync(string messageId, CancellationToken ct)
+    public async Task<IReadOnlyList<Versie>> VersiesAsync(string messageId, CancellationToken ct)
     {
         using var r = await StuurAsync(HttpMethod.Get, $"/api/spots/{Uri.EscapeDataString(messageId)}/versies", null, ct).ConfigureAwait(false);
         if (!r.IsSuccessStatusCode) return [];
-        var lijst = await r.Content.ReadFromJsonAsync<List<Versie>>(ct).ConfigureAwait(false);
-        return lijst?.Select(v => v.MessageId).ToList() ?? [];
+        return await r.Content.ReadFromJsonAsync<List<Versie>>(ct).ConfigureAwait(false) ?? [];
     }
 }

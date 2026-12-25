@@ -80,6 +80,12 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
             var nzb = await client.HaalNzbAsync(Vervanger.Voor(v.Id), grens.Token).ConfigureAwait(false);
             var stand = await client.BestaandeDownloadAsync(nzb.Id, grens.Token).ConfigureAwait(false);
             if (stand is null || stand.Fase is "klaar" or "fout") return;
+            if (stand.Speelbaar)
+            {
+                // Het wachtscherm gaat over in de film: een trage speler krijgt tijd om te beginnen.
+                await Task.Delay(TimeSpan.FromSeconds(45)).ConfigureAwait(false);
+                if (KijktNog(intro, filmId)) return;
+            }
 
             await client.WisDownloadAsync(nzb.Id, grens.Token).ConfigureAwait(false);
             log.LogInformation("Download afgebroken: niemand wacht meer op {Film}", film.Name);

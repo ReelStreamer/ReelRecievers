@@ -37,6 +37,9 @@
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>De mappen die in ReelStreamer bij Lokale media op &quot;Mag gestreamd worden&quot; staan. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
                 <div class="inputContainer"><input is="emby-input" type="text" id="Lokaalmap" label="Map voor lokale media in Jellyfin" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een lege map op de Jellyfin-server waarin Jellyfin mag schrijven. Elke soort krijgt een submap (bijvoorbeeld Films en Series). Voeg na de eerste keer elke submap als eigen bibliotheek toe.</details></div>
+                <div class="selectContainer"><select is="emby-select" id="MaxResolutie" label="Maximale resolutie"><option value="0">Geen grens</option><option value="2160">4K (2160p)</option><option value="1080">1080p</option><option value="720">720p</option></select></div>
+                <div class="selectContainer"><select is="emby-select" id="Codec" label="Voorkeur voor codec"><option value="">Maakt niet uit</option><option value="H.265">H.265 (kleiner)</option><option value="H.264">H.264 (speelt overal)</option></select>
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Bij het afspelen kiest de plugin de beste versie die hierbij past. Bestaat een film alleen in een hogere resolutie, dan speelt die toch. Bij een seizoenspakket valt niets te kiezen.</details></div>
                 <details style="margin:1.5em 0"><summary>Geavanceerd</summary>
                 <div class="inputContainer"><input is="emby-input" type="text" id="JellyfinAdres" label="Adres van Jellyfin voor de spelers" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres waarop je tv en andere apparaten Jellyfin bereiken, bijvoorbeeld http://192.168.1.20:8096.</details></div>
@@ -62,7 +65,7 @@
     <script>
     (function () {
         var id = 'ea738ef7-dda3-485e-9b32-3ca31281475c';
-        var velden = ['ServerUrl', 'WebAdres', 'ApiSleutel', 'Filmmap', 'Seriemap', 'Lokaalmap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres'];
+        var velden = ['ServerUrl', 'WebAdres', 'ApiSleutel', 'Filmmap', 'Seriemap', 'Lokaalmap', 'MaxFilms', 'MaxSeries', 'JellyfinAdres', 'MaxResolutie', 'Codec'];
         var page = document.querySelector('#nzbPage');
         var el = function (naam) { return page.querySelector('#' + naam); };
         var meld = function (tekst) { el('nzbStatus').textContent = tekst; };
@@ -153,6 +156,7 @@
                 c.AlleFilms = el('AlleFilms').checked;
                 c.MaxSeries = parseInt(el('MaxSeries').value, 10) || 0;
                 c.AlleSeries = el('AlleSeries').checked;
+                c.MaxResolutie = parseInt(el('MaxResolutie').value, 10) || 0;
                 c.LokaleMedia = el('LokaleMedia').checked;
                 c.Voorbereiden = el('Voorbereiden').checked;
                 c.StopDownloaden = el('StopDownloaden').checked;

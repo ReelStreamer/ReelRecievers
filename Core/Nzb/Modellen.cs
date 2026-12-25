@@ -24,7 +24,8 @@ public sealed class NzbFout(string melding) : System.Exception(melding);
 
 public sealed record Weigering(bool WachtwoordNodig, string? Melding = null);
 
-public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid, int Ontbrekend = 0, long? RestSeconden = null, long Grootte = 0);
+/// <summary>Speelbaar: de film kan al beginnen terwijl ReelStreamer nog downloadt en uitpakt.</summary>
+public sealed record DownloadStatus(string Fase, string? Melding, string? Video, long Gedaan, long Totaal, double Snelheid, int Ontbrekend = 0, long? RestSeconden = null, long Grootte = 0, bool Speelbaar = false);
 
 public sealed record DownloadBestand(int Nr, string Naam);
 
@@ -48,7 +49,7 @@ public sealed record Trailer(string Youtube, string Titel, string Soort);
 
 public sealed record TrailerAntwoord(List<Trailer> Trailers);
 
-public sealed record Versie(string MessageId);
+public sealed record Versie(string MessageId, string Titel = "");
 
 /// <summary>Uitslag van de steekproef; Alternatief is de beste andere versie als er gaten zijn.</summary>
 public sealed record Beschikbaarheid(bool Compleet, Versie? Alternatief = null);

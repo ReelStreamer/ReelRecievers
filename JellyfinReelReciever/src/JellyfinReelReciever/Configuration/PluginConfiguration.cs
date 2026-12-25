@@ -49,6 +49,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Bij lang wachten in de voortgangsvideo ook bioscoopfilms tonen (voor tv).</summary>
     public bool BioscoopTips { get; set; }
 
+    /// <summary>Hoogste resolutie die gekozen wordt (720, 1080, 2160); 0 = geen grens.</summary>
+    public int MaxResolutie { get; set; }
+
+    /// <summary>Voorkeurscodec: "H.265", "H.264" of leeg.</summary>
+    public string Codec { get; set; } = string.Empty;
+
     /// <summary>Hoeveel series hoogstens (nieuwste eerst); 0 = alles.</summary>
     public int MaxSeries { get; set; } = 100;
 

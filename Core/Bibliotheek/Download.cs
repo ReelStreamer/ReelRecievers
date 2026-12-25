@@ -26,6 +26,9 @@ public static class Download
     public static string Adres(string streamAdres, int nr) =>
         streamAdres.Replace("?", $"/download/{nr}?");
 
+    /// <summary>Adres van de film die nog wordt uitgepakt; blijft ook daarna werken.</summary>
+    public static string LiveAdres(string streamAdres) => streamAdres.Replace("?", "/live?");
+
     private static string Tekst(DownloadStatus s) => s.Totaal <= 0
         ? $"Bezig: {s.Fase}..."
         : System.FormattableString.Invariant(

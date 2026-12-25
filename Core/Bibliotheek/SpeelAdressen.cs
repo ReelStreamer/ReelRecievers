@@ -15,6 +15,9 @@ public static class SpeelAdressen
     private static readonly ConcurrentDictionary<string, string> Pakketten = new();
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Sloten = new();
 
+    /// <summary>Na een andere releasekeuze: de adressen van losse releases opnieuw bepalen.</summary>
+    internal static void Vergeet() => Adressen.Clear();
+
     private static string Sleutel(string id, string? bestand) => id + "\n" + bestand;
 
     /// <summary>

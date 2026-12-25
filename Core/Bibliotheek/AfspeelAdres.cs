@@ -37,7 +37,9 @@ public static class AfspeelAdres
         var stand = await Download.VolgAsync(client, nzbId, ct).ConfigureAwait(false);
         if (stand.Bestanden is null)
         {
-            return new(null, stand.Voortgang);
+            return stand.Status?.Speelbaar == true
+                ? new(Download.LiveAdres(await client.StreamAdresAsync(nzbId, ct).ConfigureAwait(false)), string.Empty)
+                : new(null, stand.Voortgang);
         }
 
         var video = stand.Bestanden.FirstOrDefault(b => b.Naam == stand.Video)

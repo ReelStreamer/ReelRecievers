@@ -19,7 +19,16 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     {
         OudeNaam.NeemInstellingenOver(ConfigurationFilePath, OudeNaam.Jellyfin);
         Instance = this;
+        GebruikVoorkeur();
     }
+
+    public override void UpdateConfiguration(BasePluginConfiguration configuration)
+    {
+        base.UpdateConfiguration(configuration);
+        GebruikVoorkeur();
+    }
+
+    private void GebruikVoorkeur() => Vervanger.Voorkeur = new(Configuration.MaxResolutie, Configuration.Codec ?? string.Empty);
 
     public static Plugin? Instance { get; private set; }
 

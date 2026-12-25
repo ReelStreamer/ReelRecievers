@@ -26,7 +26,7 @@ public sealed class VervangerTests
             id == "weg" ? Results.Json(new { melding = "Segment 1 staat niet meer op de newsserver." }, statusCode: 502) : Results.Ok());
         nep.MapPost("/api/nzb/{id}/beschikbaarheid", (string id) =>
             Results.Ok(new { compleet = id == "goed", alternatief = id == "weg" ? new { messageId = "gaten" } : null }));
-        nep.MapGet("/api/spots/{id}/versies", () => new[] { new { messageId = "weg" }, new { messageId = "goed" } });
+        nep.MapGet("/api/spots/{id}/versies", () => new[] { new { messageId = "weg" }, new { messageId = "gaten" }, new { messageId = "goed" } });
         await nep.StartAsync();
         var basis = nep.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         using var client = new NzbClient(new Verbinding(basis, "u", "w"));
