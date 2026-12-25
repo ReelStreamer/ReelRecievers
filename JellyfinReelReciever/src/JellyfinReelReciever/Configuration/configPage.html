@@ -30,9 +30,9 @@
                 <div class="inputContainer"><input is="emby-input" type="text" id="Seriemap" label="Map van de seriebibliotheek in Jellyfin" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Een andere map dan die van de films, in Jellyfin toegevoegd als bibliotheek van het type Shows, bijvoorbeeld /srv/media/nzbseries.</details></div>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleFilms" /><span>Alle films in de bibliotheek zetten</span></label>
-                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer. Een film wordt pas bij het afspelen voorbereid.</details>
+                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Synchroniseert standaard elke 15 minuten, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer. Een film wordt pas bij het afspelen voorbereid.</details>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="AlleSeries" /><span>Alle series in de bibliotheek zetten</span></label>
-                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Maakt per serie een map; de afleveringen verschijnen als je de serie opent. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
+                <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>Maakt per serie een map; de afleveringen verschijnen als je de serie opent. Synchroniseert standaard elke 15 minuten, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="LokaleMedia" /><span>Lokale films en series van ReelStreamer tonen</span></label>
                 <details class="fieldDescription"><summary title="Uitleg">&#9432; Uitleg</summary>De mappen die in ReelStreamer bij Lokale media op &quot;Mag gestreamd worden&quot; staan. Draait dagelijks, of nu via Dashboard &rarr; Scheduled Tasks &rarr; ReelStreamer.</details>
                 <div class="inputContainer"><input is="emby-input" type="text" id="Lokaalmap" label="Map voor lokale media in Jellyfin" autocomplete="off" />
@@ -43,7 +43,7 @@
                 <div class="inputContainer"><input is="emby-input" type="text" id="WebAdres" label="Webadres van ReelStreamer (https)" autocomplete="off" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>Het adres dat je in de browser gebruikt, bijvoorbeeld https://nzb.jouwdomein.nl. Alleen nodig voor de webplayer in het menu ReelStreamer. Liefst op hetzelfde hoofddomein als Jellyfin.</details></div>
                 <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxFilms" label="Maximaal aantal films" />
-                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles; dat duurt uren.</details></div>
+                    <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. Bij 0 verwerk je alle films, in blokken van maximaal 500. Jellyfin indexeert daarna op de achtergrond.</details></div>
                 <div class="inputContainer"><input is="emby-input" type="number" min="0" id="MaxSeries" label="Maximaal aantal series" />
                     <details class="fieldDescription"><summary title="Uitleg over dit veld">&#9432; Uitleg</summary>De nieuwste eerst. 0 = alles.</details></div>
                 <label class="checkboxContainer"><input is="emby-checkbox" type="checkbox" id="Voorbereiden" /><span>Voorbereiden zodra de filmpagina opent</span></label>

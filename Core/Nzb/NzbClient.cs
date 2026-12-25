@@ -47,19 +47,19 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         _aangemeld = true;
     }
 
-    public Task<SpotLijst> ZoekAsync(bool serie, string tekst, int pagina, CancellationToken ct) =>
+    public Task<SpotLijst> ZoekAsync(bool serie, string tekst, int pagina, CancellationToken ct, int perPagina = 24) =>
         VraagAsync<SpotLijst>(HttpMethod.Get,
-            $"/api/spots?categorie=0&sub={(serie ? "z1" : "z0")}&gegroepeerd=true&perPagina=24&pagina={Math.Max(1, pagina)}&q={Uri.EscapeDataString(tekst)}", null, ct);
+            $"/api/spots?categorie=0&sub={(serie ? "z1" : "z0")}&gegroepeerd=true&perPagina={perPagina}&pagina={Math.Max(1, pagina)}&q={Uri.EscapeDataString(tekst)}", null, ct);
 
     /// <summary>TMDB-gegevens per spot; leeg als ReelStreamer geen TMDB heeft ingesteld.</summary>
-    public async Task<IReadOnlyDictionary<string, FilmInfo>> InfoAsync(IEnumerable<string> ids, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<string, FilmInfo>> InfoAsync(IEnumerable<string> ids, CancellationToken ct, bool strikt = false)
     {
         try
         {
             var lijst = await VraagAsync<List<SpotInfo>>(HttpMethod.Post, "/api/spots/info", new { ids }, ct).ConfigureAwait(false);
             return lijst.Where(i => i.Info is not null).ToDictionary(i => i.MessageId, i => i.Info!);
         }
-        catch (NzbFout)
+        catch (NzbFout) when (!strikt)
         {
             return new Dictionary<string, FilmInfo>();
         }

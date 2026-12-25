@@ -28,10 +28,10 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Map van de Jellyfin-seriebibliotheek (Shows).</summary>
     public string Seriemap { get; set; } = string.Empty;
 
-    /// <summary>Alle films van ReelStreamer dagelijks in de filmbibliotheek zetten.</summary>
+    /// <summary>Alle films van ReelStreamer elk kwartier in de filmbibliotheek zetten.</summary>
     public bool AlleFilms { get; set; }
 
-    /// <summary>Alle series (losse afleveringen) dagelijks in de seriebibliotheek zetten.</summary>
+    /// <summary>Alle series (losse afleveringen) elk kwartier in de seriebibliotheek zetten.</summary>
     public bool AlleSeries { get; set; }
 
     /// <summary>De lokale films en series van ReelStreamer dagelijks in de bibliotheek zetten.</summary>

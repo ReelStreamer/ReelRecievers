@@ -9,7 +9,9 @@ public sealed record Spot(string MessageId, string Titel, long Grootte, int Vers
 
 public sealed record SpotLijst(int Totaal, List<Spot> Spots);
 
-public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar, string? Overzicht = null);
+public sealed record FilmInfo(long TmdbId, string Titel, int? Jaar, string? Overzicht = null,
+    string? Poster = null, string? Achtergrond = null, string? ImdbId = null, double? Waardering = null,
+    int? Stemmen = null, string[]? Genres = null, string? Trailer = null, double? RottenTomatoes = null);
 
 public sealed record SpotInfo(string MessageId, FilmInfo? Info);
 
