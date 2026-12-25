@@ -2,6 +2,7 @@ using ReelReciever.Core.Bibliotheek;
 using ReelReciever.Core.Intro;
 using ReelReciever.Core.Nzb;
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -19,8 +20,14 @@ namespace JellyfinReelReciever.Intro;
 /// <summary>Als iemand het wachtscherm verlaat en niemand anders wacht: de download afbreken (instelbaar).</summary>
 public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek, IApplicationPaths paden, ILogger<StopBijAfhaken> log) : IHostedService
 {
+    private static readonly TimeSpan Stil = TimeSpan.FromSeconds(45);
+    private readonly ConcurrentDictionary<Guid, bool> _bezig = new();
+    private Timer? _wacht;
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        // Vangnet: een app die vastloopt of wegvalt meldt geen "gestopt", maar leest de video ook niet meer.
+        _wacht = new Timer(_ => ZoekVerlaten(), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
         sessies.PlaybackStopped += Gestopt;
         return Task.CompletedTask;
     }
@@ -28,6 +35,7 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
     public Task StopAsync(CancellationToken cancellationToken)
     {
         sessies.PlaybackStopped -= Gestopt;
+        _wacht?.Dispose();
         return Task.CompletedTask;
     }
 
@@ -39,29 +47,50 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
         }
     }
 
+    private void ZoekVerlaten()
+    {
+        if (Plugin.Instance?.Configuration.StopDownloaden != true) return;
+        foreach (var map in StatusStream.Verlaten(Stil))
+        {
+            if (!Guid.TryParseExact(Path.GetFileName(map), "N", out var film)) continue;
+            var intro = IntroAanbieder.Films.FirstOrDefault(p => p.Value == film).Key;
+            _ = Task.Run(() => BreekAfAsync(intro, film));
+        }
+    }
+
+    // Een sessie die niets meer meldt (vastgelopen app) telt niet als kijker; een gepauzeerde meldt zich wel.
+    private bool KijktNog(Guid intro, Guid film) => sessies.Sessions.Any(s => s.NowPlayingItem?.Id is { } nu && (nu == intro || nu == film)
+        && DateTime.UtcNow - s.LastPlaybackCheckIn < TimeSpan.FromMinutes(1));
+
     private async Task BreekAfAsync(Guid intro, Guid filmId)
     {
+        if (!_bezig.TryAdd(filmId, true)) return;
         try
         {
             // Even wachten: wie meteen opnieuw op afspelen drukt, houdt zijn download.
             await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-            if (sessies.Sessions.Any(s => s.NowPlayingItem?.Id is { } nu && (nu == intro || nu == filmId))) return;
+            if (KijktNog(intro, filmId)) return;
             var c = Plugin.Instance!.Configuration;
             if (bibliotheek.GetItemById(filmId) is not { } film || await SpeelVerwijzing.LeesAsync(film.Path).ConfigureAwait(false) is not { } v) return;
 
+            // Eerst de video: die vraagt de stand na en zou de download anders weer starten.
+            await StatusStream.StopAsync(Wachtvideo.Map(paden, filmId)).ConfigureAwait(false);
             using var grens = new CancellationTokenSource(TimeSpan.FromMinutes(1));
             using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
             var nzb = await client.HaalNzbAsync(Vervanger.Voor(v.Id), grens.Token).ConfigureAwait(false);
             var stand = await client.BestaandeDownloadAsync(nzb.Id, grens.Token).ConfigureAwait(false);
             if (stand is null || stand.Fase is "klaar" or "fout") return;
 
-            await StatusStream.StopAsync(Path.Combine(paden.CachePath, "reelreciever-intro", filmId.ToString("N"))).ConfigureAwait(false);
             await client.WisDownloadAsync(nzb.Id, grens.Token).ConfigureAwait(false);
             log.LogInformation("Download afgebroken: niemand wacht meer op {Film}", film.Name);
         }
         catch (Exception e) when (e is NzbFout or HttpRequestException or IOException or OperationCanceledException or System.Text.Json.JsonException)
         {
             log.LogWarning("Download afbreken mislukt: {Fout}", e.Message);
+        }
+        finally
+        {
+            _bezig.TryRemove(filmId, out _);
         }
     }
 }

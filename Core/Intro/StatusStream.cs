@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,6 +16,11 @@ public sealed record Stand(string Regel, bool Klaar = false, bool Mislukt = fals
 public static class StatusStream
 {
     private static readonly ConcurrentDictionary<string, (CancellationTokenSource Grens, Task Werk)> Lopend = new();
+    private static readonly ConcurrentDictionary<string, DateTime> Bekeken = new();
+
+    // Jellyfin geeft pas beeld als het drie stukjes van drie seconden heeft omgezet. Zoveel video staat daarom
+    // meteen klaar; daarna loopt hij op echte snelheid door en blijft dit de voorsprong op de kijker.
+    private static readonly TimeSpan Voorsprong = TimeSpan.FromSeconds(12.4);
     private static readonly string[] Lettertypen =
     [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -25,10 +31,18 @@ public static class StatusStream
 
     public static string Afspeellijst(string map) => Path.Combine(map, "status.m3u8");
 
+    /// <summary>Onthoudt dat iemand de video nog leest.</summary>
+    public static void Kijkt(string map) => Bekeken[map] = DateTime.UtcNow;
+
+    /// <summary>Lopende video's die niemand meer leest.</summary>
+    public static IReadOnlyList<string> Verlaten(TimeSpan stil) =>
+        [.. Lopend.Keys.Where(m => !Bekeken.TryGetValue(m, out var toen) || DateTime.UtcNow - toen > stil)];
+
     /// <summary>Start de video als hij nog niet loopt en wacht tot het eerste stukje er is.</summary>
     public static async Task StartAsync(string ffmpeg, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct,
         Func<CancellationToken, Task<IReadOnlyList<Tip>>>? tips = null)
     {
+        Kijkt(map);
         var grens = new CancellationTokenSource(TimeSpan.FromHours(1));
         if (Lopend.TryAdd(map, (grens, Task.CompletedTask)))
         {
@@ -55,19 +69,22 @@ public static class StatusStream
     private static async Task VolgAsync(Process proces, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand,
         Func<CancellationToken, Task<IReadOnlyList<Tip>>>? tips, CancellationTokenSource grens)
     {
+        var vraag = Task.FromResult(new Stand(Teksten.Laden));
         try
         {
             using var tekenaar = new Tekenaar(beeld, Lettertype()!);
             var uit = proces.StandardInput.BaseStream;
             var plaatje = tekenaar.Teken(new(Teksten.Laden));
-            var vraag = stand(grens.Token);
+            vraag = stand(grens.Token);
             var klok = Stopwatch.StartNew();
+            // Alles rekent in videotijd: door de voorsprong loopt die voor op de klok.
             var einde = TimeSpan.MaxValue;
             var laatste = new Stand(Teksten.Laden);
             var wissel = new Tipwissel(tekenaar, tips);
-            for (long nr = 0; !proces.HasExited && klok.Elapsed < einde; nr++)
+            for (long nr = 0; !proces.HasExited && TimeSpan.FromMilliseconds(200 * nr) < einde; nr++)
             {
-                var beeldNu = wissel.Beeld(laatste, klok.Elapsed, grens.Token) ?? plaatje;
+                var tijd = TimeSpan.FromMilliseconds(200 * nr);
+                var beeldNu = wissel.Beeld(laatste, tijd, grens.Token) ?? plaatje;
                 await uit.WriteAsync(beeldNu, 0, beeldNu.Length, grens.Token).ConfigureAwait(false);
                 await uit.FlushAsync(grens.Token).ConfigureAwait(false);
                 if (einde == TimeSpan.MaxValue && vraag.IsCompleted)
@@ -76,14 +93,14 @@ public static class StatusStream
                     laatste = nu;
                     plaatje = tekenaar.Teken(nu);
                     // Klaar of mislukt: nog even laten lezen, dan stoppen.
-                    if (nu.Klaar || nu.Mislukt) einde = klok.Elapsed + TimeSpan.FromSeconds(nu.Mislukt ? 8 : 3);
+                    if (nu.Klaar || nu.Mislukt) einde = tijd + TimeSpan.FromSeconds(nu.Mislukt ? 8 : 1);
                     else
                     {
                         vraag = Later(stand, grens.Token);
                     }
                 }
 
-                var wacht = TimeSpan.FromMilliseconds(200 * (nr + 1)) - klok.Elapsed;
+                var wacht = tijd - Voorsprong - klok.Elapsed;
                 if (wacht > TimeSpan.Zero) await Task.Delay(wacht, grens.Token).ConfigureAwait(false);
             }
         }
@@ -101,7 +118,11 @@ public static class StatusStream
             }
 
             proces.Dispose();
+            // Pas klaar als de laatste vraag klaar is: die kan een zojuist gewiste download anders weer starten.
+            await grens.CancelAsync().ConfigureAwait(false);
+            await vraag.ContinueWith(_ => { }, TaskScheduler.Default).ConfigureAwait(false);
             Lopend.TryRemove(map, out _);
+            Bekeken.TryRemove(map, out _);
         }
     }
 
@@ -117,10 +138,10 @@ public static class StatusStream
         foreach (var a in new[]
                  {
                      "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "image2pipe", "-framerate", "5", "-c:v", "mjpeg", "-i", "pipe:0",
-                     "-re", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", "60",
+                     "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
+                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", "120",
                      "-c:a", "aac", "-b:a", "64k",
-                     "-f", "hls", "-hls_time", "2", "-hls_list_size", "0", "-hls_playlist_type", "event",
+                     "-f", "hls", "-hls_time", "4", "-hls_list_size", "0", "-hls_playlist_type", "event",
                      "-hls_segment_filename", "deel%05d.ts", "status.m3u8",
                  })
         {

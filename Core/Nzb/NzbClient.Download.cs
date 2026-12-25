@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -13,12 +14,17 @@ namespace ReelReciever.Core.Nzb;
 /// <summary>Bestanden van een release, en releases die eerst gedownload moeten worden.</summary>
 public sealed partial class NzbClient
 {
+    // Dat een release eerst gedownload moet worden verandert niet, en het navragen kost ReelStreamer seconden.
+    private static readonly ConcurrentDictionary<string, DateTime> EerstDownloaden = new();
+
     /// <summary>Vraagt één byte op: pas bij het openen merkt ReelStreamer dat iets niet te streamen is.</summary>
     public async Task<bool> DirectTeStreamenAsync(string nzbId, string? bestand, CancellationToken ct)
     {
         await ZorgAangemeldAsync(ct).ConfigureAwait(false);
         var pad = $"/api/stream/{Uri.EscapeDataString(nzbId)}" + (bestand is null ? string.Empty : "?bestand=" + Uri.EscapeDataString(bestand));
-        using var v = new HttpRequestMessage(HttpMethod.Get, Basis + pad);
+        var adres = Basis + pad;
+        if (EerstDownloaden.TryGetValue(adres, out var toen) && DateTime.UtcNow - toen < TimeSpan.FromMinutes(30)) return false;
+        using var v = new HttpRequestMessage(HttpMethod.Get, adres);
         v.Headers.Range = new RangeHeaderValue(0, 0);
         using var r = await _http.SendAsync(v, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (r.IsSuccessStatusCode)
@@ -35,7 +41,9 @@ public sealed partial class NzbClient
                 : weigering!.Melding!);
         }
 
-        return weigering?.WachtwoordNodig == true ? throw new NzbFout("Deze release heeft een onbekend wachtwoord.") : false;
+        if (weigering?.WachtwoordNodig == true) throw new NzbFout("Deze release heeft een onbekend wachtwoord.");
+        EerstDownloaden[adres] = DateTime.UtcNow;
+        return false;
     }
 
     private static async Task<Weigering?> LeesWeigeringAsync(HttpResponseMessage r, CancellationToken ct)

@@ -19,6 +19,8 @@ namespace JellyfinReelReciever.Intro;
 /// </summary>
 public class Bioscooptips(IProviderManager bronnen, IHttpClientFactory http, ILogger log)
 {
+    private const int Rondes = 4;
+
     public async Task<IReadOnlyList<Tip>> HaalAsync(Verbinding verbinding, string messageId, string? tmdb, CancellationToken ct)
     {
         var uit = new List<Tip>();
@@ -27,16 +29,18 @@ public class Bioscooptips(IProviderManager bronnen, IHttpClientFactory http, ILo
             using var client = new NzbClient(verbinding);
             var nzb = await client.HaalNzbAsync(messageId, ct).ConfigureAwait(false);
             var films = await client.TrailersAsync(nzb.Id, tmdb, string.Empty, ct).ConfigureAwait(false);
-            // De plugin geeft er drie per keer; een tweede vraag levert de volgende drie.
-            if (films.Count > 0)
+            // De plugin geeft er drie per keer; elke volgende vraag levert er weer drie.
+            for (var ronde = 1; ronde < Rondes && films.Count > 0; ronde++)
             {
-                films.AddRange(await client.TrailersAsync(nzb.Id, tmdb, string.Join(',', films.Select(f => f.Youtube)), ct).ConfigureAwait(false));
+                var gezien = films.Select(f => f.Youtube).ToHashSet();
+                var meer = await client.TrailersAsync(nzb.Id, tmdb, string.Join(',', gezien), ct).ConfigureAwait(false);
+                meer.RemoveAll(f => gezien.Contains(f.Youtube));
+                if (meer.Count == 0) break;
+                films.AddRange(meer);
             }
 
-            foreach (var film in films.Where(f => f.Soort.Contains("bioscoop", StringComparison.OrdinalIgnoreCase)))
-            {
-                uit.Add(await MaakAsync(film, ct).ConfigureAwait(false));
-            }
+            var bioscoop = films.Where(f => f.Soort.Contains("bioscoop", StringComparison.OrdinalIgnoreCase));
+            uit.AddRange(await Task.WhenAll(bioscoop.Select(f => MaakAsync(f, ct))).ConfigureAwait(false));
         }
         catch (Exception e) when (e is NzbFout or HttpRequestException or System.IO.IOException or System.Text.Json.JsonException)
         {
@@ -53,8 +57,16 @@ public class Bioscooptips(IProviderManager bronnen, IHttpClientFactory http, ILo
         byte[]? poster = null;
         if (gevonden?.ImageUrl is { Length: > 0 } adres)
         {
-            using var web = http.CreateClient();
-            poster = await web.GetByteArrayAsync(new Uri(adres), ct).ConfigureAwait(false);
+            try
+            {
+                using var web = http.CreateClient();
+                poster = await web.GetByteArrayAsync(new Uri(adres), ct).ConfigureAwait(false);
+            }
+            catch (HttpRequestException e)
+            {
+                // Zonder poster is de tip nog steeds bruikbaar; de andere tips mogen er niet onder lijden.
+                log.LogDebug("Poster van bioscooptip niet opgehaald: {Fout}", e.Message);
+            }
         }
 
         return new Tip(film.Titel, film.Soort, gevonden?.Overview, poster);
