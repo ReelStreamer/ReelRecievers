@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.11",
+        "changelog": "Geen zwart scherm meer bij de voortgangsvideo; langere en meer bioscooptips.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.11/jellyfinreelreciever_2026.12.25.11.zip",
+        "checksum": "d3e575d22c52e7911971f40d020b32c0",
+        "timestamp": "2026-12-25T19:24:33Z"
+      },
+      {
         "version": "2026.12.25.10",
         "changelog": "Blijft wachten op de download in plaats van direct op te geven bij een gecomprimeerde release; spotdatum in de NFO (via ReelStreamer) voor correcte sortering op Toegevoegd op.",
         "targetAbi": "12.2.0.0",
