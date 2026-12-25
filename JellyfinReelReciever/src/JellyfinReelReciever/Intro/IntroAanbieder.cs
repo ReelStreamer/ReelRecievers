@@ -37,11 +37,21 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
         {
             if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v) return [];
             var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel);
-            using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             using var client = new NzbClient(verbinding);
-            if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, grens.Token).ConfigureAwait(false) is not null) return [];
-            var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, grens.Token).ConfigureAwait(false);
-            if (stand.Klaar) return [];
+            // Jellyfin toont niets (ook geen wachtscherm) zolang deze check loopt: kort budget, en bij
+            // twijfel altijd het wachtscherm tonen (daar wordt de echte status verder gevolgd) in plaats
+            // van de gebruiker tot 20s op een leeg scherm te laten wachten.
+            try
+            {
+                using var snel = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, snel.Token).ConfigureAwait(false) is not null) return [];
+                var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, snel.Token).ConfigureAwait(false);
+                if (stand.Klaar) return [];
+            }
+            catch (OperationCanceledException)
+            {
+                // Geen zekerheid binnen 5s: toon het wachtscherm.
+            }
             if (StatusStream.Lettertype() is null)
             {
                 log.LogWarning("Voortgangsvideo: geen lettertype gevonden (installeer fonts-dejavu-core).");
