@@ -18,7 +18,7 @@ public static class SerieVuller
         .Select(g => g.OrderBy(Rang).First())   // de lijst komt nieuwste eerst binnen
         .ToList();
 
-    private static int Rang(AfleveringSpot s) => s.Resolutie?.ToLowerInvariant() switch
+    public static int Rang(AfleveringSpot s) => s.Resolutie?.ToLowerInvariant() switch
     {
         "1080p" => 0,
         "720p" => 1,
@@ -44,6 +44,14 @@ public static class SerieVuller
                 SpeelAdres.Maak(jellyfin, d.MessageId, geheim), ct).ConfigureAwait(false);
         }
 
+        return nieuw + await PakkettenAsync(client, serieMap, jellyfin, geheim, spots, ct).ConfigureAwait(false);
+    }
+
+    public static async Task<int> PakkettenAsync(NzbClient client, string serieMap, string jellyfin, string geheim,
+        IEnumerable<AfleveringSpot> spots, CancellationToken ct)
+    {
+        var kort = Path.GetFileName(serieMap).Split(" [")[0];
+        var nieuw = 0;
         // Per seizoen het beste pakket; alleen de bestandsnamen worden gelezen, er wordt niets gedownload.
         foreach (var seizoen in spots.Where(s => s.Seizoen is not null && s.Aflevering is null).GroupBy(s => s.Seizoen))
         {

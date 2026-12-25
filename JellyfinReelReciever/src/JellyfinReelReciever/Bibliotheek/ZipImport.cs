@@ -35,6 +35,7 @@ public sealed partial class SyncDatabase
         {
             if (blok.Pagina > 1) Archieven++;
             var batch = new List<Titel>();
+            using var tx = db.BeginTransaction();
             foreach (var rij in blok.Titels)
             {
                 ct.ThrowIfCancellationRequested();
@@ -50,8 +51,12 @@ public sealed partial class SyncDatabase
                 if (max > 0 && namen.Count >= max && !namen.Contains(naam)) break;
                 if (!namen.Add(naam) && !series) continue;
                 if (series && !sleutels.Add(rij.Serie!)) continue;
-                batch.Add(new(naam, rij.MessageId, rij.Serie, rij.Nfo));
+                var spots = series ? rij.Afleveringen : null;
+                var episodes = spots == null ? null : SerieVuller.Kies(spots).ToList();
+                batch.Add(new(naam, rij.MessageId, rij.Serie, rij.Nfo, episodes?.Count > 0 ? episodes : null));
+                if (spots != null) PlanPakketten(naam, spots, tx);
             }
+            tx.Commit();
             Plan(batch);
             if (max > 0 && namen.Count >= max) break;
         }

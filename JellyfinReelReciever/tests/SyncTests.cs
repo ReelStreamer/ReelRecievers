@@ -20,6 +20,7 @@ public sealed class SyncTests
     private int info;
     private bool oud;
     private bool fout;
+    private List<AfleveringSpot>? spots;
 
     [SetUp]
     public async Task Start()
@@ -30,6 +31,7 @@ public sealed class SyncTests
         server = builder.Build();
         aantal = 1;
         aanvragen = info = 0;
+        spots = null;
         oud = fout = false;
         server.MapGet("/api/spots/catalogus.zip", (int pagina, int aantal, string soort) =>
         {
@@ -38,7 +40,7 @@ public sealed class SyncTests
             if (fout) return Results.StatusCode(503);
             var rijen = Enumerable.Range(1, this.aantal).Reverse().Skip((pagina-1)*aantal).Take(aantal)
                 .Select(i => new CatalogusRij($"id{i}", $"Film{i}", soort == "films" ? null : $"serie{i}", null,
-                    soort == "films" ? $"<movie><title>Film{i}</title></movie>" : "<tvshow><title>Serie</title></tvshow>")).ToList();
+                    soort == "films" ? $"<movie><title>Film{i}</title></movie>" : "<tvshow><title>Serie</title></tvshow>", spots)).ToList();
             using var buffer = new MemoryStream();
             using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, true))
             using (var entry = zip.CreateEntry("catalogus.json").Open())
@@ -98,6 +100,24 @@ public sealed class SyncTests
         Assert.That(gemeld, Has.Count.EqualTo(1));
         Assert.That(File.ReadAllText(Path.Combine(gemeld[0], "Film1.strm")), Does.Contain("id=id1&k="));
         Assert.That(File.ReadAllText(Path.Combine(gemeld[0], "movie.nfo")), Does.Contain("Film1"));
+    }
+
+    [Test]
+    public async Task VulBestaandeSerieVanuitZip()
+    {
+        async Task<int> Sync()
+        {
+            using var db = new SyncDatabase(Pad, "series", map.FullName);
+            await db.SynchroniseerAsync(client, true, 500, default);
+            return await db.VerwerkAsync(map.FullName, "http://jf", "test", _ => {}, default);
+        }
+        Assert.That(await Sync(), Is.EqualTo(1));
+        spots = [new("laag", "Serie", 1, 2, "720p"), new("hoog", "Serie", 1, 2, "1080p"),
+            new("los", "Serie", 2, 1, null), new("pakket", "Serie", 3, null, null)];
+        Assert.That(await Sync(), Is.EqualTo(1));
+        Assert.That(await Sync(), Is.Zero);
+        Assert.That(map.GetFiles("*.strm", SearchOption.AllDirectories), Has.Length.EqualTo(2));
+        Assert.That(File.ReadAllText(Path.Combine(map.FullName, "Film1", "Season 01", "Film1 S01E02.strm")), Does.Contain("hoog"));
     }
 
     [Test]

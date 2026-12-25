@@ -37,6 +37,7 @@ public sealed partial class SyncDatabase : IDisposable
             CREATE TABLE IF NOT EXISTS info(bron TEXT, id TEXT, data TEXT, tijd INTEGER, PRIMARY KEY(bron,id));
             CREATE TABLE IF NOT EXISTS wachtrij(bron TEXT, naam TEXT, data TEXT, PRIMARY KEY(bron,naam));
             CREATE TABLE IF NOT EXISTS verwerkt(bron TEXT, naam TEXT, data TEXT, PRIMARY KEY(bron,naam));
+            CREATE TABLE IF NOT EXISTS pakketten(bron TEXT, id TEXT, map TEXT, data TEXT, tijd INTEGER DEFAULT 0, PRIMARY KEY(bron,id));
             CREATE TABLE IF NOT EXISTS controle(bron TEXT PRIMARY KEY, eerste TEXT, tijd INTEGER);
             DELETE FROM info WHERE tijd < $grens;
             DELETE FROM controle WHERE tijd < $grens;

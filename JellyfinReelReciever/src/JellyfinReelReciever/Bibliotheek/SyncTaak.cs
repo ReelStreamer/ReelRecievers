@@ -20,7 +20,8 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
     public string Category => "ReelStreamer";
 
     public IEnumerable<TaskTriggerInfo> GetDefaultTriggers() =>
-        [new TaskTriggerInfo { Type = TaskTriggerInfoType.IntervalTrigger, IntervalTicks = TimeSpan.FromMinutes(15).Ticks }];
+        [new TaskTriggerInfo { Type = TaskTriggerInfoType.StartupTrigger },
+         new TaskTriggerInfo { Type = TaskTriggerInfoType.IntervalTrigger, IntervalTicks = TimeSpan.FromMinutes(15).Ticks }];
 
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
@@ -68,6 +69,13 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                         cancellationToken, deel).ConfigureAwait(false);
                     log.LogInformation("Aangemeld bij Jellyfin: {Aantal} {Soort} in {Ms} ms",
                         aantal, series ? "series" : "films", klok.ElapsedMilliseconds);
+                    if (series)
+                    {
+                        using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
+                        var extra = await db.PakkettenAsync(client, map, c.JellyfinAdres, c.Geheim,
+                            monitor.ReportFileSystemChanged, cancellationToken).ConfigureAwait(false);
+                        log.LogInformation("Uit seizoenspakketten: {Aantal} nieuwe afleveringen", extra);
+                    }
                     deel.Report(100);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)

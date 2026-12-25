@@ -14,7 +14,9 @@ public sealed partial class SyncDatabase
 {
     private sealed record Rij(string Id, string Titel, string? Serie);
     private sealed record Pagina(int Totaal, List<Rij> Rijen);
-    private sealed record Titel(string Naam, string Id, string? Serie, string Nfo);
+    private sealed record Titel(string Naam, string Id, string? Serie, string Nfo,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        List<AfleveringSpot>? Episodes = null);
 
     // Fase 1: download per pagina de lijst plus alle beschikbare metadata. Nog geen schijfverkeer in de mediamappen.
     public async Task<int> BewaarAsync(NzbClient client, bool series, int max, CancellationToken ct)
@@ -102,7 +104,8 @@ public sealed partial class SyncDatabase
                     var map = Path.Combine(bibliotheek, titel.Naam);
                     herstel.Value = titel.Serie == null
                         ? !File.Exists(Path.Combine(map, titel.Naam + ".strm")) || !File.Exists(Path.Combine(map, "movie.nfo"))
-                        : !File.Exists(Path.Combine(map, AlleSeries.Sleutelbestand)) || !File.Exists(Path.Combine(map, "tvshow.nfo"));
+                        : !File.Exists(Path.Combine(map, AlleSeries.Sleutelbestand)) || !File.Exists(Path.Combine(map, "tvshow.nfo"))
+                          || titel.Episodes?.Any(a => !File.Exists(EpisodePad(map, a))) == true;
                     if (herstel.Value is false && (titel.Serie == null ||
                         File.ReadLines(Path.Combine(map, AlleSeries.Sleutelbestand)).Contains(titel.Serie)))
                     {

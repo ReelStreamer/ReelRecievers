@@ -12,6 +12,12 @@ namespace JellyfinReelReciever.Bibliotheek;
 
 public sealed partial class SyncDatabase
 {
+    private static string EpisodePad(string pad, AfleveringSpot a)
+    {
+        var kort = Path.GetFileName(pad).Split(" [")[0];
+        return Path.Combine(pad, $"Season {a.Seizoen:00}", $"{kort} S{a.Seizoen:00}E{a.Aflevering:00}.strm");
+    }
+
     private sealed record Werk(string Sleutel, Titel Titel, Titel? Vorige);
 
     private List<Werk> Volgende()
@@ -61,36 +67,52 @@ public sealed partial class SyncDatabase
         while (Volgende() is { Count: > 0 } taken)
         {
             if (!Directory.Exists(map)) throw new NzbFout("Bibliotheekmap is niet bereikbaar.");
-            if (gedaan > 0) await Task.Delay(TimeSpan.FromSeconds(2), ct).ConfigureAwait(false);
-            var paden = new HashSet<string>();
-            foreach (var werk in taken)
+            if (gedaan > 0) await Task.Delay(taken[0].Titel.Serie == null ? 2000 : 500, ct).ConfigureAwait(false);
+            if (new DriveInfo(Path.GetFullPath(map)).AvailableFreeSpace < 3L * 1024 * 1024 * 1024)
+                throw new IOException("Synchronisatie gepauzeerd wegens minder dan 3 GB vrije ruimte.");
+            var groepen = taken.GroupBy(w => Path.Combine(map, w.Titel.Naam), StringComparer.OrdinalIgnoreCase).ToList();
+            var opties = new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct };
+            await Parallel.ForEachAsync(groepen, opties, async (groep, token) =>
             {
-                ct.ThrowIfCancellationRequested();
-                var titel = werk.Titel;
-                var pad = Directory.CreateDirectory(Path.Combine(map, titel.Naam)).FullName;
-                if (titel.Serie == null)
-                {
-                    var strm = Path.Combine(pad, titel.Naam + ".strm");
-                    await SchrijfAsync(strm, SpeelAdres.Maak(adres, titel.Id, geheim),
-                        werk.Vorige == null ? null : SpeelAdres.Maak(adres, werk.Vorige.Id, geheim), ct).ConfigureAwait(false);
-                }
-                else
-                {
-                    OudeNaam.HernoemSleutels(pad);
-                    var bestand = Path.Combine(pad, AlleSeries.Sleutelbestand);
-                    if (!File.Exists(bestand) || !(await File.ReadAllLinesAsync(bestand, ct).ConfigureAwait(false)).Contains(titel.Serie))
-                        await File.AppendAllTextAsync(bestand, titel.Serie + "\n", ct).ConfigureAwait(false);
-                }
-                await SchrijfAsync(Path.Combine(pad, titel.Serie == null ? "movie.nfo" : "tvshow.nfo"),
-                    titel.Nfo, werk.Vorige?.Nfo, ct).ConfigureAwait(false);
-                paden.Add(pad);
-            }
-            foreach (var pad in paden) meld(pad);
+                foreach (var werk in groep) await SchrijfTitelAsync(werk, token).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+            foreach (var groep in groepen) meld(groep.Key);
             Bevestig(taken);
             gedaan += taken.Count;
             voortgang?.Report(100d * gedaan / totaal);
         }
         return gedaan;
+
+        async Task SchrijfTitelAsync(Werk werk, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            var titel = werk.Titel;
+            var pad = Directory.CreateDirectory(Path.Combine(map, titel.Naam)).FullName;
+            if (titel.Serie == null)
+            {
+                var strm = Path.Combine(pad, titel.Naam + ".strm");
+                await SchrijfAsync(strm, SpeelAdres.Maak(adres, titel.Id, geheim),
+                    werk.Vorige == null ? null : SpeelAdres.Maak(adres, werk.Vorige.Id, geheim), ct).ConfigureAwait(false);
+            }
+            else
+            {
+                foreach (var a in titel.Episodes ?? [])
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var strm = EpisodePad(pad, a);
+                    Directory.CreateDirectory(Path.GetDirectoryName(strm)!);
+                    var oud = werk.Vorige?.Episodes?.Find(x => x.Seizoen == a.Seizoen && x.Aflevering == a.Aflevering);
+                    await SchrijfAsync(strm, SpeelAdres.Maak(adres, a.MessageId, geheim),
+                        oud == null ? null : SpeelAdres.Maak(adres, oud.MessageId, geheim), ct).ConfigureAwait(false);
+                }
+                OudeNaam.HernoemSleutels(pad);
+                var bestand = Path.Combine(pad, AlleSeries.Sleutelbestand);
+                if (!File.Exists(bestand) || !(await File.ReadAllLinesAsync(bestand, ct).ConfigureAwait(false)).Contains(titel.Serie))
+                    await File.AppendAllTextAsync(bestand, titel.Serie + "\n", ct).ConfigureAwait(false);
+            }
+            await SchrijfAsync(Path.Combine(pad, titel.Serie == null ? "movie.nfo" : "tvshow.nfo"),
+                titel.Nfo, werk.Vorige?.Nfo, ct).ConfigureAwait(false);
+        }
     }
 
     // Overschrijf alleen eigen, ongewijzigde bestanden. Een onderbroken schrijfactie mag geen half bestand achterlaten.

@@ -11,7 +11,8 @@ using System.Threading.Tasks;
 
 namespace ReelReciever.Core.Nzb;
 
-public sealed record CatalogusRij(string MessageId, string Titel, string? Serie, FilmInfo? Info, string Nfo);
+public sealed record CatalogusRij(string MessageId, string Titel, string? Serie, FilmInfo? Info, string Nfo,
+    List<AfleveringSpot>? Afleveringen = null);
 public sealed record CatalogusBlok(int Versie, string Soort, int Pagina, int Totaal, List<CatalogusRij> Titels);
 
 public sealed partial class NzbClient
