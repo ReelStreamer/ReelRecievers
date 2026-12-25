@@ -18,6 +18,11 @@ namespace JellyfinReelReciever.Api;
 [AllowAnonymous]
 public class SpeelController : ControllerBase
 {
+    // Jellyfin's spelers proberen een 503 niet zelf opnieuw; blijf daarom zelf op de download wachten
+    // in plaats van meteen op te geven zodra een gecomprimeerde release nog niet uitgepakt is.
+    private static readonly TimeSpan WachtInterval = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan WachtTotaal = TimeSpan.FromSeconds(45);
+
     [HttpGet("Speel")]
     [HttpHead("Speel")]
     public async Task<ActionResult> Speel(string id, string? k, string? bestand, CancellationToken ct)
@@ -27,8 +32,7 @@ public class SpeelController : ControllerBase
         try
         {
             using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
-            var uit = await SpeelAdressen.BepaalAsync(client, id, bestand, magDownloaden: true, ct).ConfigureAwait(false);
-            // Gecomprimeerd: de download loopt nu; later opnieuw afspelen.
+            var uit = await SpeelAdressen.WachtOpAsync(client, id, bestand, magDownloaden: true, WachtInterval, WachtTotaal, ct).ConfigureAwait(false);
             return uit.Adres is null ? StatusCode(503, uit.Voortgang) : Redirect(uit.Adres);
         }
         catch (Exception e) when (e is NzbFout or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)

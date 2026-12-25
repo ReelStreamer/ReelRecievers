@@ -34,6 +34,24 @@ public static class SpeelAdressen
         return null;
     }
 
+    /// <summary>
+    /// Zoals BepaalAsync, maar blijft pollen zolang de download nog loopt. Spelers proberen een "nog niet
+    /// klaar"-antwoord meestal niet zelf opnieuw; dit houdt het HTTP-verzoek daarom zelf open tot het lukt
+    /// of wachtTotaal is verstreken.
+    /// </summary>
+    public static async Task<Afspelen> WachtOpAsync(NzbClient client, string id, string? bestand, bool magDownloaden,
+        TimeSpan wachtInterval, TimeSpan wachtTotaal, CancellationToken ct)
+    {
+        var verstreken = TimeSpan.Zero;
+        while (true)
+        {
+            var uit = await BepaalAsync(client, id, bestand, magDownloaden, ct).ConfigureAwait(false);
+            if (uit.Adres is not null || verstreken >= wachtTotaal) return uit;
+            await Task.Delay(wachtInterval, ct).ConfigureAwait(false);
+            verstreken += wachtInterval;
+        }
+    }
+
     /// <summary>Met magDownloaden = false wordt een release die eerst gedownload moet worden met rust gelaten.</summary>
     public static async Task<Afspelen> BepaalAsync(NzbClient client, string id, string? bestand, bool magDownloaden, CancellationToken ct)
     {

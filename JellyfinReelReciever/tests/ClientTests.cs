@@ -75,6 +75,51 @@ public sealed class ClientTests
         Assert.That(await SpeelAdressen.BekendAsync(client, "dood", null, default), Is.Null);
     }
 
+    [Test]
+    public async Task BlijftPollenTotDeDownloadKlaarIs()
+    {
+        var fase = "downloaden";
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var nep = builder.Build();
+        nep.MapPost("/api/aanmelden", () => Results.Ok());
+        nep.MapPost("/api/spots/poll1/nzb", () => Results.Ok(new { id = "poll1" }));
+        nep.MapGet("/api/stream/poll1", () => Results.Conflict(new { melding = "gecomprimeerd" }));
+        nep.MapPost("/api/download/poll1", () => Results.Json(new { fase, video = "film.mkv" }, statusCode: 202));
+        nep.MapGet("/api/download/poll1/bestanden", () => new[] { new { nr = 1, naam = "film.mkv" } });
+        nep.MapPost("/api/sleutels/stream/poll1", () => Results.Ok(new { sleutel = "k" }));
+        await nep.StartAsync();
+        var basis = nep.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        using var client = new NzbClient(new Verbinding(basis, "u", "w"));
+        _ = Task.Run(async () => { await Task.Delay(50); fase = "klaar"; });
+
+        var uit = await SpeelAdressen.WachtOpAsync(client, "poll1", null, magDownloaden: true,
+            TimeSpan.FromMilliseconds(20), TimeSpan.FromSeconds(5), default);
+
+        Assert.That(uit.Adres, Is.EqualTo(basis + "/api/stream/poll1/download/1?sleutel=k"));
+    }
+
+    [Test]
+    public async Task GeeftOpNaWachtTotaalAlsDeDownloadNietKlaarKomt()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var nep = builder.Build();
+        nep.MapPost("/api/aanmelden", () => Results.Ok());
+        nep.MapPost("/api/spots/poll2/nzb", () => Results.Ok(new { id = "poll2" }));
+        nep.MapGet("/api/stream/poll2", () => Results.Conflict(new { melding = "gecomprimeerd" }));
+        nep.MapPost("/api/download/poll2", () => Results.Json(new { fase = "downloaden", video = "film.mkv" }, statusCode: 202));
+        nep.MapPost("/api/sleutels/stream/poll2", () => Results.Ok(new { sleutel = "k" }));
+        await nep.StartAsync();
+        var basis = nep.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        using var client = new NzbClient(new Verbinding(basis, "u", "w"));
+
+        var uit = await SpeelAdressen.WachtOpAsync(client, "poll2", null, magDownloaden: true,
+            TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(80), default);
+
+        Assert.That(uit.Adres, Is.Null);
+    }
+
     [TestCase("Show.S02E05.1080p.mkv", "Show S02", 2, 5)]
     [TestCase("map/show.3x07.mkv", "Show", 3, 7)]
     [TestCase("Show E04.mkv", "Show Seizoen 6", 6, 4)]
