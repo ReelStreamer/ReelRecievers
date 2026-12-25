@@ -47,18 +47,17 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
             if (await Task.WhenAny(bekend, budget).ConfigureAwait(false) == bekend && await bekend.ConfigureAwait(false) is not null) return [];
             var afbreken = new CancellationTokenSource();
             var stand = Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, afbreken.Token);
-            if (await Task.WhenAny(stand, budget).ConfigureAwait(false) == stand && (await stand.ConfigureAwait(false)).Klaar) return [];
+            // Alvast beginnen: tegen de tijd dat de speler erom vraagt, staat het eerste beeld klaar. Kan de film toch
+            // meteen spelen, dan houdt de video vanzelf op. Liep hij al, dan breekt hij deze controle af.
+            if (StatusStream.Lettertype() is not null) _ = wachtvideo.StartAsync(item, v, new(stand, afbreken), CancellationToken.None);
+            if (await Task.WhenAny(stand, budget).ConfigureAwait(false) == stand && !stand.IsCanceled && (await stand.ConfigureAwait(false)).Klaar) return [];
             if (StatusStream.Lettertype() is null)
             {
                 log.LogWarning("Voortgangsvideo: geen lettertype gevonden (installeer fonts-dejavu-core).");
                 return [];
             }
 
-            var intro = Maak(item, c.JellyfinAdres, c.Geheim);
-            if (intro is null) return [];
-            // Nu al beginnen: tegen de tijd dat de speler erom vraagt, staat het eerste beeld klaar.
-            _ = wachtvideo.StartAsync(item, v, new(stand, afbreken), CancellationToken.None);
-            return [intro];
+            return Maak(item, c.JellyfinAdres, c.Geheim) is { } intro ? [intro] : [];
         }
         catch (Exception e) when (e is IOException or UriFormatException or OperationCanceledException)
         {

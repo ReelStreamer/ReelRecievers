@@ -40,6 +40,8 @@ public class IntroController(
             {
                 await video.StartAsync(film, v, null, ct);
             }
+
+            await StatusStream.WachtAsync(map, ct);
         }
 
         StatusStream.Kijkt(map);

@@ -49,6 +49,23 @@ public sealed class WachtschermTests
         Assert.That(Seconden(), Is.LessThan(20), "na de voorsprong loopt de video op echte snelheid");
     }
 
+    // Ziet Jellyfins ffmpeg bij het openen maar een stukje, dan kijkt hij pas seconden later weer: zo lang zwart.
+    [Test]
+    public async Task VideoGaatPasOpenAlsDeHeleVoorsprongErIs()
+    {
+        await StatusStream.StartAsync(Ffmpeg, _map, new Beeld("Film", null), _ => Task.FromResult(new Stand("Bezig")), default);
+        Assert.That(Seconden(), Is.GreaterThan(9.1));
+    }
+
+    [Test]
+    public async Task FilmDieMeteenKanWachtNietOpDeVoorsprong()
+    {
+        var klok = Stopwatch.StartNew();
+        await StatusStream.StartAsync(Ffmpeg, _map, new Beeld("Film", null), _ => Task.FromResult(new Stand("Klaar", Klaar: true)), default);
+        Assert.That(klok.Elapsed, Is.LessThan(TimeSpan.FromSeconds(6)));
+        Assert.That(await File.ReadAllTextAsync(StatusStream.Afspeellijst(_map)), Does.Contain("#EXT-X-ENDLIST"));
+    }
+
     [Test]
     public async Task NaStoppenStartEenLopendeVraagDeDownloadNietOpnieuw()
     {

@@ -20,7 +20,8 @@ public static class StatusStream
 
     // Jellyfin geeft pas beeld als het drie stukjes van drie seconden heeft omgezet. Zoveel video staat daarom
     // meteen klaar; daarna loopt hij op echte snelheid door en blijft dit de voorsprong op de kijker.
-    private static readonly TimeSpan Voorsprong = TimeSpan.FromSeconds(12.4);
+    private static readonly TimeSpan Voorsprong = TimeSpan.FromSeconds(10.4);
+    private static readonly TimeSpan Stukje = TimeSpan.FromSeconds(3.4);
     private static readonly string[] Lettertypen =
     [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -38,7 +39,7 @@ public static class StatusStream
     public static IReadOnlyList<string> Verlaten(TimeSpan stil) =>
         [.. Lopend.Keys.Where(m => !Bekeken.TryGetValue(m, out var toen) || DateTime.UtcNow - toen > stil)];
 
-    /// <summary>Start de video als hij nog niet loopt en wacht tot het eerste stukje er is.</summary>
+    /// <summary>Start de video als hij nog niet loopt en wacht tot de hele voorsprong er is.</summary>
     public static async Task StartAsync(string ffmpeg, string map, Beeld beeld, Func<CancellationToken, Task<Stand>> stand, CancellationToken ct,
         Func<CancellationToken, Task<IReadOnlyList<Tip>>>? tips = null)
     {
@@ -52,7 +53,27 @@ public static class StatusStream
             Lopend[map] = (grens, Task.Run(() => VolgAsync(proces, map, beeld, stand, tips, grens), CancellationToken.None));
         }
 
-        for (var i = 0; i < 100 && !File.Exists(Afspeellijst(map)); i++) await Task.Delay(100, ct).ConfigureAwait(false);
+        await WachtAsync(map, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Wacht (hooguit tien seconden) tot er genoeg video is om Jellyfin meteen beeld te laten geven.</summary>
+    public static async Task WachtAsync(string map, CancellationToken ct)
+    {
+        for (var i = 0; i < 200 && !VoorsprongKlaar(map); i++) await Task.Delay(50, ct).ConfigureAwait(false);
+    }
+
+    // Ziet Jellyfins ffmpeg bij het openen te weinig stukjes, dan kijkt hij pas een heel stukje later weer.
+    private static bool VoorsprongKlaar(string map)
+    {
+        try
+        {
+            if (!File.Exists(Afspeellijst(map))) return false;
+            using var lezer = new StreamReader(new FileStream(Afspeellijst(map), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            var regels = lezer.ReadToEnd().Split('\n');
+            return regels.Count(r => r.StartsWith("#EXTINF:", StringComparison.Ordinal)) >= Voorsprong.Ticks / Stukje.Ticks
+                || regels.Any(r => r.StartsWith("#EXT-X-ENDLIST", StringComparison.Ordinal));
+        }
+        catch (IOException) { return false; }        // ffmpeg vervangt hem net
     }
 
     /// <summary>Stopt de video en het navragen (dat de download anders weer zou starten) en gooit hem weg.</summary>
@@ -139,9 +160,11 @@ public static class StatusStream
                  {
                      "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "image2pipe", "-framerate", "5", "-c:v", "mjpeg", "-i", "pipe:0",
                      "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", "120",
+                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", $"{30 * Stukje.TotalSeconds:0}",
+                     // Verdelen over kernen kost hier dubbel zoveel rekentijd; op een drukke server is een kern sneller klaar.
+                     "-threads", "1",
                      "-c:a", "aac", "-b:a", "64k",
-                     "-f", "hls", "-hls_time", "4", "-hls_list_size", "0", "-hls_playlist_type", "event",
+                     "-f", "hls", "-hls_time", Stukje.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture), "-hls_list_size", "0", "-hls_playlist_type", "event",
                      "-hls_segment_filename", "deel%05d.ts", "status.m3u8",
                  })
         {
