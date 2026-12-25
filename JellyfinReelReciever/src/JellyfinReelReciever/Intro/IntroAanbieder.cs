@@ -4,6 +4,7 @@ using ReelReciever.Core.Nzb;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
@@ -37,11 +38,13 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
         {
             if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v) return [];
             var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel);
-            using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            // Alleen een snelle controle hier: de volledige (trage) status wordt pas opgevraagd
+            // ZODRA de voortgangsvideo al loopt (IntroController), zodat Jellyfin niet op een zwart
+            // scherm hoeft te wachten terwijl wij het archief/de download nog aan het controleren zijn.
+            using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(6));
             using var client = new NzbClient(verbinding);
             if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, grens.Token).ConfigureAwait(false) is not null) return [];
-            var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, grens.Token).ConfigureAwait(false);
-            if (stand.Klaar) return [];
+            if (await client.DirectTeStreamenAsync(Vervanger.Voor(v.Id), v.Bestand, grens.Token).ConfigureAwait(false)) return [];
             if (StatusStream.Lettertype() is null)
             {
                 log.LogWarning("Voortgangsvideo: geen lettertype gevonden (installeer fonts-dejavu-core).");
@@ -51,7 +54,7 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
             var intro = Maak(item, c.JellyfinAdres, c.Geheim);
             return intro is null ? [] : [intro];
         }
-        catch (Exception e) when (e is IOException or UriFormatException or OperationCanceledException)
+        catch (Exception e) when (e is IOException or UriFormatException or OperationCanceledException or HttpRequestException or System.Text.Json.JsonException)
         {
             log.LogWarning("Voortgangsvideo niet gemaakt: {Fout}", e.Message);
             return [];
