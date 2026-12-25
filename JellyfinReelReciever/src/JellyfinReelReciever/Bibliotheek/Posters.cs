@@ -41,8 +41,6 @@ public sealed partial class SyncDatabase
         if (PosterNodig(bibliotheek, naam, bytes) != true) return;
         var map = Path.Combine(bibliotheek, naam);
         var ext = Extensie(bytes);
-        if (new DriveInfo(Path.GetFullPath(bibliotheek)).AvailableFreeSpace < 3L * 1024 * 1024 * 1024)
-            throw new IOException("Te weinig ruimte voor posters.");
         Directory.CreateDirectory(map);
         var doel = Path.Combine(map, "poster" + ext);
         var tijdelijk = doel + "." + Guid.NewGuid().ToString("N") + ".tmp";

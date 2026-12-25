@@ -71,8 +71,20 @@ public sealed partial class SyncDatabase
         {
             if (!Directory.Exists(map)) throw new NzbFout("Bibliotheekmap is niet bereikbaar.");
             if (gedaan > 0) await Task.Delay(taken[0].Titel.Serie == null ? 2000 : 500, ct).ConfigureAwait(false);
-            if (new DriveInfo(Path.GetFullPath(map)).AvailableFreeSpace < 3L * 1024 * 1024 * 1024)
-                throw new IOException("Synchronisatie gepauzeerd wegens minder dan 3 GB vrije ruimte.");
+            var media = Budget(map);
+            var opslag = Budget(datamap);
+            var passend = 0;
+            foreach (var werk in taken)
+            {
+                var bytes = MediaBytes(werk.Titel, werk.Poster);
+                var journal = DatabaseBytes(werk.Titel) + (werk.Poster?.Length ?? 0);
+                // Media en SQLite kunnen dezelfde vrije ruimte delen.
+                if (!Past(ref media, bytes + journal, map) || !Past(ref opslag, journal, datamap)) break;
+                passend++;
+            }
+            if (passend == 0) break;
+            var beperkt = passend < taken.Count;
+            taken.RemoveRange(passend, taken.Count - passend);
             var groepen = taken.GroupBy(w => Path.Combine(map, w.Titel.Naam), StringComparer.OrdinalIgnoreCase).ToList();
             var opties = new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct };
             await Parallel.ForEachAsync(groepen, opties, async (groep, token) =>
@@ -83,6 +95,7 @@ public sealed partial class SyncDatabase
             Bevestig(taken);
             gedaan += taken.Count;
             voortgang?.Report(100d * gedaan / totaal);
+            if (beperkt) break;
         }
         return gedaan;
 

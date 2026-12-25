@@ -28,9 +28,13 @@ public sealed partial class SyncDatabase : IDisposable
     public int Opgevraagd { get; private set; }
     public bool Overgeslagen { get; private set; }
 
-    public SyncDatabase(string pad, object instellingen, string? bibliotheek = null)
+    public SyncDatabase(string pad, object instellingen, string? bibliotheek = null,
+        Func<string, (long Grootte, long Vrij)>? meting = null)
     {
         this.bibliotheek = bibliotheek;
+        datamap = Path.GetDirectoryName(Path.GetFullPath(pad))!;
+        meet = meting ?? MeetSchijf;
+        if (Budget(datamap) == 0) throw new IOException($"Onvoldoende ruimte voor de synchronisatiedatabase in {datamap}.");
         bron = Afdruk(instellingen);
         db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = pad, Pooling = false }.ToString());
         db.Open();
@@ -77,7 +81,7 @@ public sealed partial class SyncDatabase : IDisposable
 
     public void Voltooid()
     {
-        if (Overgeslagen || eerste == null) return;
+        if (RuimteTekort != null || Overgeslagen || eerste == null) return;
         using var klaar = db.CreateCommand();
         // Een veranderde kop mag de dagelijkse controle niet uitstellen.
         klaar.CommandText = """

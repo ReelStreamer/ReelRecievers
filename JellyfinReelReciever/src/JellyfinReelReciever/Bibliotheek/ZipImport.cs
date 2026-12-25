@@ -16,6 +16,11 @@ public sealed partial class SyncDatabase
 
     public async Task<int> SynchroniseerAsync(NzbClient client, bool series, int max, CancellationToken ct)
     {
+        if (bibliotheek != null && Budget(bibliotheek) == 0)
+        {
+            RuimteTekort = bibliotheek;
+            return 0;
+        }
         int grootte = max > 0 ? Math.Min(max, 500) : 500;
         var eersteBlok = await client.CatalogusAsync(series, 1, grootte, ct).ConfigureAwait(false);
         if (eersteBlok == null) return await BewaarAsync(client, series, max, ct).ConfigureAwait(false);
@@ -34,6 +39,7 @@ public sealed partial class SyncDatabase
         await foreach (var blok in paginas.ConfigureAwait(false))
         {
             if (blok.Pagina > 1) Archieven++;
+            var budget = Budget(datamap);
             var batch = new List<Titel>();
             using var tx = db.BeginTransaction();
             foreach (var rij in blok.Titels)
@@ -65,12 +71,17 @@ public sealed partial class SyncDatabase
                         nfo = xml.ToString();
                     }
                 }
-                batch.Add(new(naam, rij.MessageId, rij.Serie, nfo, episodes?.Count > 0 ? episodes : null)
-                    { NieuwePoster = nieuw });
+                var taak = new Titel(naam, rij.MessageId, rij.Serie, nfo, episodes?.Count > 0 ? episodes : null)
+                    { NieuwePoster = nieuw };
+                var pakketBytes = spots?.Where(a => a.Seizoen != null && a.Aflevering == null)
+                    .Sum(a => 4096L + 6L * a.Titel.Length) ?? 0;
+                if (!Past(ref budget, DatabaseBytes(taak) + pakketBytes, datamap)) break;
+                batch.Add(taak);
                 if (spots != null) PlanPakketten(naam, spots, tx);
             }
             tx.Commit();
             Plan(batch);
+            if (RuimteTekort != null) break;
             if (max > 0 && namen.Count >= max) break;
         }
         ct.ThrowIfCancellationRequested();

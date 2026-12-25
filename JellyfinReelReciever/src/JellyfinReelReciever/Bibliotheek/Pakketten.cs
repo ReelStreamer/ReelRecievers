@@ -50,6 +50,9 @@ public sealed partial class SyncDatabase
         foreach (var batch in werk.Chunk(3))
         {
             if (stop.IsCancellationRequested) break;
+            var budget = Budget(map);
+            var opslag = Budget(datamap);
+            if (!Past(ref budget, batch.Length * 8192L * 1000, map) || !Past(ref opslag, 65536, datamap)) break;
             await Parallel.ForEachAsync(batch.GroupBy(w => w.Pad), opties, async (groep, token) =>
             {
                 foreach (var (pad, spot) in groep)

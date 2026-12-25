@@ -55,6 +55,7 @@ public sealed partial class SyncDatabase
         var sleutels = new HashSet<string>();
         await foreach (var (lijst, info) in paginas.ConfigureAwait(false))
         {
+            var budget = Budget(datamap);
             var batch = new List<Titel>();
             foreach (var rij in lijst.Rijen)
             {
@@ -63,9 +64,12 @@ public sealed partial class SyncDatabase
                 if (max > 0 && namen.Count >= max && !namen.Contains(naam)) break;
                 if (!namen.Add(naam) && !series) continue;
                 if (series && !sleutels.Add(rij.Serie!)) continue;
-                batch.Add(new(naam, rij.Id, rij.Serie, Nfo.Maak(series ? "tvshow" : "movie", rij.Titel, film)));
+                var taak = new Titel(naam, rij.Id, rij.Serie, Nfo.Maak(series ? "tvshow" : "movie", rij.Titel, film));
+                if (!Past(ref budget, DatabaseBytes(taak), datamap)) break;
+                batch.Add(taak);
             }
             Plan(batch);
+            if (RuimteTekort != null) break;
             if (max > 0 && namen.Count >= max) break;
         }
         ct.ThrowIfCancellationRequested();

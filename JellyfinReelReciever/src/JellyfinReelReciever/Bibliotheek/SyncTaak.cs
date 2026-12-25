@@ -58,7 +58,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                 }
             }
             if (fouten.Count != 0) throw new AggregateException(fouten);
-            log.LogInformation("Catalogus compleet, fase 2 start voor Jellyfin");
+            log.LogInformation("Fase 2 start voor Jellyfin");
             progress.Report(50);
             for (var i = 0; i < taken.Count; i++)
             {
@@ -78,7 +78,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                     fouten.Add(e);
                 }
             }
-            if (fouten.Count == 0 && c.AlleSeries)
+            if (fouten.Count == 0 && c.AlleSeries && taken[0].Db.RuimteTekort == null)
             {
                 using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
                 var extra = await taken[0].Db.PakkettenAsync(client, c.Seriemap, c.JellyfinAdres, c.Geheim,
@@ -88,7 +88,12 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
         }
         finally
         {
-            foreach (var taak in taken) taak.Db.Dispose();
+            foreach (var taak in taken)
+            {
+                if (taak.Db.RuimteTekort is { } map)
+                    log.LogWarning("Synchronisatie beperkt voor {Map} om 10% vrij te houden. Oudere titels wachten op ruimte.", map);
+                taak.Db.Dispose();
+            }
         }
         if (fouten.Count != 0) throw new AggregateException(fouten);
     }
