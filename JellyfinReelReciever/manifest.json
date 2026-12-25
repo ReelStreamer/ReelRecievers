@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.17",
+        "changelog": "Wachtscherm binnen enkele seconden in beeld in plaats van lang zwart, voortgang en bioscooptips van 20 seconden, meer tips, en stoppen stopt de download",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.17/jellyfinreelreciever_2026.12.25.17.zip",
+        "checksum": "429c81b96bcb6124f9778edbe4924332",
+        "timestamp": "2026-12-25T21:28:30Z"
+      },
+      {
         "version": "2026.12.25.16",
         "changelog": "Posterfix nu afgedekt met een regressietest.",
         "targetAbi": "12.2.0.0",
