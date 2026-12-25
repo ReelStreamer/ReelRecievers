@@ -72,6 +72,16 @@ public sealed partial class SyncDatabase
         lock (db)
         {
             using var tx = db.BeginTransaction();
+            using var bestaand = db.CreateCommand();
+            bestaand.Transaction = tx;
+            bestaand.CommandText = """
+                INSERT OR IGNORE INTO verwerkt
+                SELECT $bron,$naam,$data WHERE NOT EXISTS
+                  (SELECT 1 FROM wachtrij WHERE bron=$bron AND naam=$naam)
+                """;
+            bestaand.Parameters.AddWithValue("$bron", bron);
+            var bestaandeNaam = bestaand.Parameters.AddWithValue("$naam", "");
+            var bestaandeData = bestaand.Parameters.AddWithValue("$data", "");
             using var schrijf = db.CreateCommand();
             schrijf.Transaction = tx;
             schrijf.CommandText = """
@@ -85,15 +95,22 @@ public sealed partial class SyncDatabase
             var herstel = schrijf.Parameters.AddWithValue("$herstel", false);
             foreach (var titel in titels)
             {
+                naam.Value = titel.Serie ?? titel.Naam;
+                data.Value = JsonSerializer.Serialize(titel);
                 if (controleerBestanden && bibliotheek != null)
                 {
                     var map = Path.Combine(bibliotheek, titel.Naam);
                     herstel.Value = titel.Serie == null
                         ? !File.Exists(Path.Combine(map, titel.Naam + ".strm")) || !File.Exists(Path.Combine(map, "movie.nfo"))
                         : !File.Exists(Path.Combine(map, AlleSeries.Sleutelbestand)) || !File.Exists(Path.Combine(map, "tvshow.nfo"));
+                    if (herstel.Value is false && (titel.Serie == null ||
+                        File.ReadLines(Path.Combine(map, AlleSeries.Sleutelbestand)).Contains(titel.Serie)))
+                    {
+                        bestaandeNaam.Value = naam.Value;
+                        bestaandeData.Value = data.Value;
+                        bestaand.ExecuteNonQuery();
+                    }
                 }
-                naam.Value = titel.Serie ?? titel.Naam;
-                data.Value = JsonSerializer.Serialize(titel);
                 schrijf.ExecuteNonQuery();
             }
             tx.Commit();

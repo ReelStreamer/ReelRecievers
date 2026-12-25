@@ -155,6 +155,17 @@ public sealed class SyncTests
     }
 
     [Test]
+    public async Task BestaandeBibliotheekWordtNietOpnieuwAangemeld()
+    {
+        var film = Directory.CreateDirectory(Path.Combine(map.FullName, "OudeFilm"));
+        File.WriteAllText(Path.Combine(film.FullName, "OudeFilm.strm"), "http://jf/JellyfinNZBReciever/Speel?id=id1");
+        File.WriteAllText(Path.Combine(film.FullName, "movie.nfo"), "<movie/>");
+        using var db = new SyncDatabase(Pad, "films", map.FullName);
+        await db.SynchroniseerAsync(client, false, 500, default);
+        Assert.That(await db.VerwerkAsync(map.FullName, "http://jf", "test", _ => Assert.Fail(), default), Is.Zero);
+    }
+
+    [Test]
     public void ServerfoutIsGeenLegeCatalogus()
     {
         fout = true;

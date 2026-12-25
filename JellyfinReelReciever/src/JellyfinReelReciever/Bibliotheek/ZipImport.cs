@@ -21,6 +21,7 @@ public sealed partial class SyncDatabase
         if (eersteBlok == null) return await BewaarAsync(client, series, max, ct).ConfigureAwait(false);
         Archieven++;
         if (Ongewijzigd(eersteBlok)) return 0;
+        var bestaande = BestaandeMappen(series, ct);
         var namen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var sleutels = new HashSet<string>();
         var laatste = (int)Math.Ceiling(eersteBlok.Totaal / (double)grootte);
@@ -45,7 +46,7 @@ public sealed partial class SyncDatabase
                     throw new InvalidDataException("Verkeerd NFO-type.");
                 var titel = rij.Info == null && xml.Element("year") is { } jaar
                     ? $"{rij.Titel} ({jaar.Value})" : rij.Titel;
-                var naam = StrmSchrijver.Naam(titel, rij.Info);
+                var naam = bestaande.GetValueOrDefault(rij.Serie ?? rij.MessageId) ?? StrmSchrijver.Naam(titel, rij.Info);
                 if (max > 0 && namen.Count >= max && !namen.Contains(naam)) break;
                 if (!namen.Add(naam) && !series) continue;
                 if (series && !sleutels.Add(rij.Serie!)) continue;
@@ -57,5 +58,40 @@ public sealed partial class SyncDatabase
         ct.ThrowIfCancellationRequested();
         Voltooid();
         return namen.Count;
+    }
+
+    // Ook na een wisseling van TMDB-gegevens de bestaande map voor dezelfde bron blijven gebruiken.
+    private Dictionary<string,string> BestaandeMappen(bool series, CancellationToken ct)
+    {
+        var uit = new Dictionary<string,string>();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT data FROM verwerkt WHERE bron=$bron";
+        cmd.Parameters.AddWithValue("$bron", bron);
+        using var lezer = cmd.ExecuteReader();
+        while (lezer.Read())
+        {
+            var titel = System.Text.Json.JsonSerializer.Deserialize<Titel>(lezer.GetString(0))!;
+            uit[titel.Serie ?? titel.Id] = titel.Naam;
+        }
+        if (uit.Count > 0 || !Directory.Exists(bibliotheek)) return uit;
+        foreach (var map in Directory.EnumerateDirectories(bibliotheek))
+        {
+            ct.ThrowIfCancellationRequested();
+            var naam = Path.GetFileName(map);
+            var pad = Path.Combine(map, series ? AlleSeries.Sleutelbestand : naam + ".strm");
+            if (!File.Exists(pad)) continue;
+            if (series)
+            {
+                foreach (var sleutel in File.ReadLines(pad)) uit.TryAdd(sleutel, naam);
+            }
+            else if (Uri.TryCreate(File.ReadLines(pad).FirstOrDefault(), UriKind.Absolute, out var url)
+                && (url.AbsolutePath.EndsWith("/JellyfinNZBReciever/Speel", StringComparison.OrdinalIgnoreCase)
+                    || url.AbsolutePath.EndsWith("/JellyfinReelReciever/Speel", StringComparison.OrdinalIgnoreCase)))
+            {
+                var id = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url.Query)["id"].ToString();
+                if (id.Length > 0) uit.TryAdd(id, naam);
+            }
+        }
+        return uit;
     }
 }
