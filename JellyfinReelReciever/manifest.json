@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.15",
+        "changelog": "Wachtscherm toont nu de poster van de film tijdens het laden, in plaats van een zwart scherm.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.15/jellyfinreelreciever_2026.12.25.15.zip",
+        "checksum": "7fa5f98e90f53bf7f73ff4c550cd91c5",
+        "timestamp": "2026-12-25T20:39:34Z"
+      },
+      {
         "version": "2026.12.25.14",
         "changelog": "Terug naar de werkende versie van .10: alle experimentele wijzigingen van vanavond (wachttijd, StopBijAfhaken, IntroAanbieder, wachtscherm-pacing) teruggedraaid.",
         "targetAbi": "12.2.0.0",
