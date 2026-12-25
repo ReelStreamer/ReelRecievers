@@ -54,7 +54,20 @@ public sealed partial class SyncDatabase
                 if (series && !sleutels.Add(rij.Serie!)) continue;
                 var spots = series ? rij.Afleveringen : null;
                 var episodes = spots == null ? null : SerieVuller.Kies(spots).OrderByDescending(a => a.Datum).ToList();
-                batch.Add(new(naam, rij.MessageId, rij.Serie, rij.Nfo, episodes?.Count > 0 ? episodes : null));
+                var nfo = rij.Nfo;
+                var nieuw = false;
+                if (bibliotheek != null && rij.Poster != null)
+                {
+                    var resultaat = await BewaarPosterAsync(bibliotheek, naam, rij.Poster, ct).ConfigureAwait(false);
+                    nieuw = resultaat == true;
+                    if (resultaat.HasValue && xml.Elements("thumb").FirstOrDefault(t => (string?)t.Attribute("aspect") == "poster") is { } thumb)
+                    {
+                        thumb.Remove(); // Jellyfin vindt de lokale poster zelf.
+                        nfo = xml.ToString();
+                    }
+                }
+                batch.Add(new(naam, rij.MessageId, rij.Serie, nfo, episodes?.Count > 0 ? episodes : null)
+                    { NieuwePoster = nieuw });
                 if (spots != null) PlanPakketten(naam, spots, tx);
             }
             tx.Commit();

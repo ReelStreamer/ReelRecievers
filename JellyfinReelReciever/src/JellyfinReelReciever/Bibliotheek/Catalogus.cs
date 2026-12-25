@@ -16,7 +16,11 @@ public sealed partial class SyncDatabase
     private sealed record Pagina(int Totaal, List<Rij> Rijen);
     private sealed record Titel(string Naam, string Id, string? Serie, string Nfo,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        List<AfleveringSpot>? Episodes = null);
+        List<AfleveringSpot>? Episodes = null)
+    {
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool NieuwePoster { get; init; }
+    }
 
     // Fase 1: download per pagina de lijst plus alle beschikbare metadata. Nog geen schijfverkeer in de mediamappen.
     public async Task<int> BewaarAsync(NzbClient client, bool series, int max, CancellationToken ct)
@@ -116,7 +120,9 @@ public sealed partial class SyncDatabase
                         bestaand.ExecuteNonQuery();
                     }
                 }
+                if (titel.NieuwePoster) herstel.Value = true;
                 schrijf.ExecuteNonQuery();
+                herstel.Value = false;
             }
             tx.Commit();
         }

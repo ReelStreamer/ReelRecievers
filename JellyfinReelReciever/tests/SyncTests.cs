@@ -9,7 +9,7 @@ using ReelReciever.Core.Nzb;
 
 namespace JellyfinReelReciever.Tests;
 
-public sealed class SyncTests
+public sealed partial class SyncTests
 {
     private DirectoryInfo map = null!;
     private WebApplication server = null!;
@@ -31,6 +31,7 @@ public sealed class SyncTests
         server = builder.Build();
         aantal = 1;
         aanvragen = info = 0;
+        poster = null;
         spots = null;
         oud = fout = false;
         server.MapGet("/api/spots/catalogus.zip", (int pagina, int aantal, string soort) =>
@@ -43,8 +44,15 @@ public sealed class SyncTests
                     soort == "films" ? $"<movie><title>Film{i}</title></movie>" : "<tvshow><title>Serie</title></tvshow>", spots)).ToList();
             using var buffer = new MemoryStream();
             using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, true))
-            using (var entry = zip.CreateEntry("catalogus.json").Open())
+            {
+                if (poster != null)
+                {
+                    using var afbeelding = zip.CreateEntry("posters/0").Open();
+                    afbeelding.Write(poster);
+                }
+                using var entry = zip.CreateEntry("catalogus.json").Open();
                 JsonSerializer.Serialize(entry, new CatalogusBlok(1, soort, pagina, this.aantal, rijen), JsonSerializerOptions.Web);
+            }
             return Results.File(buffer.ToArray(), "application/zip");
         });
         server.MapGet("/api/spots", () => new SpotLijst(aantal, Enumerable.Range(1, aantal)
