@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.12",
+        "changelog": "Wachttijd verkort naar 18s (speler timet zelf na ~30s uit); download stopt nu ook als de film zelf stopt, niet alleen het wachtscherm.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.12/jellyfinreelreciever_2026.12.25.12.zip",
+        "checksum": "c5056e88e254366de976ea0546fc94d1",
+        "timestamp": "2026-12-25T19:44:23Z"
+      },
+      {
         "version": "2026.12.25.11",
         "changelog": "Geen zwart scherm meer bij de voortgangsvideo; langere en meer bioscooptips.",
         "targetAbi": "12.2.0.0",
