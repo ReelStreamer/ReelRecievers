@@ -38,13 +38,21 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
         {
             if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v) return [];
             var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel);
-            // Alleen een snelle controle hier: de volledige (trage) status wordt pas opgevraagd
-            // ZODRA de voortgangsvideo al loopt (IntroController), zodat Jellyfin niet op een zwart
-            // scherm hoeft te wachten terwijl wij het archief/de download nog aan het controleren zijn.
-            using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-            using var client = new NzbClient(verbinding);
-            if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, grens.Token).ConfigureAwait(false) is not null) return [];
-            if (await client.DirectTeStreamenAsync(Vervanger.Voor(v.Id), v.Bestand, grens.Token).ConfigureAwait(false)) return [];
+            // Een echte statuscontrole, maar met een kort budget: lukt die niet op tijd, dan altijd het
+            // wachtscherm tonen (veilige kant) in plaats van Jellyfin lang te laten wachten. Geen gok op
+            // een gecachet streamadres hier: dat telt al "levend" bij elk niet-keihard-geweigerd antwoord,
+            // ook als de download nog lang niet klaar is.
+            try
+            {
+                using var snel = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+                var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, snel.Token).ConfigureAwait(false);
+                if (stand.Klaar) return [];
+            }
+            catch (OperationCanceledException)
+            {
+                // Geen zekerheid binnen 6s: toon het wachtscherm; daar wordt de echte status verder gevolgd.
+            }
+
             if (StatusStream.Lettertype() is null)
             {
                 log.LogWarning("Voortgangsvideo: geen lettertype gevonden (installeer fonts-dejavu-core).");
