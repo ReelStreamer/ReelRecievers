@@ -19,6 +19,13 @@ public sealed partial class SyncTests
         Assert.That(File.ReadAllBytes(Path.Combine(map.FullName, "Film1", "poster.jpg")), Is.EqualTo(poster));
     }
 
+    [Test]
+    public async Task PosterOpVerzoekViaReelStreamer()
+    {
+        Assert.That(await client.CatalogusPosterAsync("film", default), Is.EqualTo(new byte[] { 255, 216, 255, 224 }));
+        Assert.That(await client.CatalogusPosterAsync("ontbreekt", default), Is.Null);
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task PosterBijBestaandeTitel(bool serie)

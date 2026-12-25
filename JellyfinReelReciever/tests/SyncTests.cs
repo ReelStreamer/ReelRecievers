@@ -63,6 +63,8 @@ public sealed partial class SyncTests
             info += ids.Count;
             return ids.Select(id => new SpotInfo(id, new FilmInfo(42, id, 2025, Poster: "https://image.tmdb.org/t/p/w342/test.jpg")));
         });
+        server.MapGet("/api/spots/{id}/poster", (string id) =>
+            id == "film" ? Results.File(new byte[] { 255, 216, 255, 224 }, "image/jpeg") : Results.NotFound());
         await server.StartAsync();
         client = new NzbClient(new Verbinding(server.Urls.First(), "", "", "test"));
     }

@@ -76,6 +76,16 @@ public sealed partial class NzbClient(Verbinding verbinding) : IDisposable
         return $"{Basis}/api/stream/{id}?sleutel={Uri.EscapeDataString(s.Sleutel)}";
     }
 
+    public async Task<byte[]?> CatalogusPosterAsync(string messageId, CancellationToken ct)
+    {
+        using var r = await StuurAsync(HttpMethod.Get, $"/api/spots/{Uri.EscapeDataString(messageId)}/poster", null, ct)
+            .ConfigureAwait(false);
+        if (!r.IsSuccessStatusCode || r.Content.Headers.ContentLength > 5242880 ||
+            r.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true) return null;
+        var bytes = await r.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        return bytes.Length <= 5242880 ? bytes : null;
+    }
+
     public async Task<byte[]?> PosterAsync(string messageId, CancellationToken ct, bool groot = false)
     {
         using var r = await StuurAsync(HttpMethod.Get, $"/api/spots/{Uri.EscapeDataString(messageId)}/afbeelding{(groot ? string.Empty : "?breedte=200")}", null, ct)

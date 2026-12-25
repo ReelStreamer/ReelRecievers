@@ -7,6 +7,18 @@ namespace JellyfinReelReciever.Bibliotheek;
 
 public sealed partial class SyncDatabase
 {
+    internal static async Task<bool> VulPosterAsync(string map, string naam, string id,
+        ReelReciever.Core.Nzb.NzbClient client, CancellationToken ct)
+    {
+        var schijf = new DriveInfo(Path.GetFullPath(map));
+        if (!Directory.Exists(Path.Combine(map, naam)) ||
+            schijf.AvailableFreeSpace < schijf.TotalSize / 10 + 32L * 1024 * 1024) return false;
+        var bytes = await client.CatalogusPosterAsync(id, ct).ConfigureAwait(false);
+        if (bytes == null || PosterNodig(map, naam, bytes) != true) return false;
+        await BewaarPosterAsync(map, naam, bytes, ct).ConfigureAwait(false);
+        return true;
+    }
+
     // Gebruik nooit een pad uit het ZIP-bestand. De bestandsnaam volgt uit het beeldformaat.
     private static string? Extensie(byte[] bytes) => bytes switch
         {
