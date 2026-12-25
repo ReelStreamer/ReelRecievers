@@ -103,6 +103,19 @@ public sealed class SyncTests
     }
 
     [Test]
+    public async Task NieuwsteEerstNaAfgebrokenImport()
+    {
+        using (var eerste = new SyncDatabase(Pad, "films"))
+            await eerste.SynchroniseerAsync(client, false, 500, default);
+        aantal = 2;
+        using var tweede = new SyncDatabase(Pad, "films");
+        var namen = new List<string>();
+        await tweede.SynchroniseerAsync(client, false, 500, default, grens =>
+            tweede.VerwerkAsync(map.FullName, "http://jf", "test", pad => namen.Add(Path.GetFileName(pad)), default, grens: grens));
+        Assert.That(namen, Is.EqualTo(new[] { "Film2", "Film1" }));
+    }
+
+    [Test]
     public async Task VulBestaandeSerieVanuitZip()
     {
         async Task<int> Sync()

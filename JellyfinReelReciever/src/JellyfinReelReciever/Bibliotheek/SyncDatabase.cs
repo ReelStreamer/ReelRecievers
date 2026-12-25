@@ -17,6 +17,8 @@ public sealed partial class SyncDatabase : IDisposable
     private readonly SqliteConnection db;
     private readonly string bron;
     private readonly string? bibliotheek;
+    // De server levert per bibliotheek nieuwste eerst. Bewaar ook bij onderbreking de volgorde van deze ronde.
+    private long positie = -DateTime.UtcNow.Ticks;
     private bool controleerBestanden;
     private string? eerste;
     private readonly long nu = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -43,6 +45,14 @@ public sealed partial class SyncDatabase : IDisposable
             DELETE FROM controle WHERE tijd < $grens;
             """;
         start.Parameters.AddWithValue("$grens", nu - 7 * Dag);
+        start.ExecuteNonQuery();
+        start.CommandText = "SELECT COUNT(*) FROM pragma_table_info('wachtrij') WHERE name='positie'";
+        if (Convert.ToInt32(start.ExecuteScalar()) == 0)
+        {
+            start.CommandText = "ALTER TABLE wachtrij ADD COLUMN positie INTEGER NOT NULL DEFAULT 0";
+            start.ExecuteNonQuery();
+        }
+        start.CommandText = "CREATE INDEX IF NOT EXISTS nieuwste ON wachtrij(bron,positie)";
         start.ExecuteNonQuery();
     }
 

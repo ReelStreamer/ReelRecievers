@@ -39,7 +39,10 @@ public sealed record SerieRij(string Sleutel, string Titel, int Afleveringen, in
 public sealed record SerieLijst(int Totaal, List<SerieRij> Series);
 
 /// <summary>Eén spot van een aflevering; een seizoenspakket heeft geen Aflevering.</summary>
-public sealed record AfleveringSpot(string MessageId, string Titel, int? Seizoen, int? Aflevering, string? Resolutie);
+public sealed record AfleveringSpot(string MessageId, string Titel, int? Seizoen, int? Aflevering, string? Resolutie)
+{
+    public System.DateTimeOffset Datum { get; init; }
+}
 
 public sealed record Trailer(string Youtube, string Titel, string Soort);
 

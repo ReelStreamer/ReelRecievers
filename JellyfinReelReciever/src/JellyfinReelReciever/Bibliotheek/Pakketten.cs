@@ -16,7 +16,7 @@ public sealed partial class SyncDatabase
     {
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = "INSERT OR IGNORE INTO pakketten(bron,id,map,data) VALUES($bron,$id,$map,$data)";
+        cmd.CommandText = "INSERT INTO pakketten(bron,id,map,data) VALUES($bron,$id,$map,$data) ON CONFLICT(bron,id) DO UPDATE SET data=excluded.data WHERE data<>excluded.data";
         cmd.Parameters.AddWithValue("$bron", bron);
         cmd.Parameters.AddWithValue("$map", map);
         var id = cmd.Parameters.AddWithValue("$id", "");
@@ -37,7 +37,7 @@ public sealed partial class SyncDatabase
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         stop.CancelAfter(TimeSpan.FromMinutes(8));
         using var lees = db.CreateCommand();
-        lees.CommandText = "SELECT map,data FROM pakketten WHERE bron=$bron AND tijd<$grens ORDER BY tijd,rowid LIMIT 500";
+        lees.CommandText = "SELECT map,data FROM pakketten WHERE bron=$bron AND tijd<$grens ORDER BY json_extract(data, '$.Datum') DESC,rowid LIMIT 500";
         lees.Parameters.AddWithValue("$bron", bron);
         lees.Parameters.AddWithValue("$grens", nu - Dag);
         var werk = new List<(string Pad, AfleveringSpot Spot)>();
@@ -47,32 +47,36 @@ public sealed partial class SyncDatabase
         if (werk.Count == 0) return 0;
         await client.AanmeldenAsync(ct).ConfigureAwait(false);
         var opties = new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = ct };
-        await Parallel.ForEachAsync(werk.GroupBy(w => w.Pad), opties, async (groep, token) =>
+        foreach (var batch in werk.Chunk(3))
         {
-            foreach (var (pad, spot) in groep)
+            if (stop.IsCancellationRequested) break;
+            await Parallel.ForEachAsync(batch.GroupBy(w => w.Pad), opties, async (groep, token) =>
             {
-                ct.ThrowIfCancellationRequested();
-                if (stop.IsCancellationRequested) break;
-                if (!File.Exists(Path.Combine(pad, AlleSeries.Sleutelbestand))) continue;
-                int extra;
-                try
+                foreach (var (pad, spot) in groep)
                 {
-                    extra = await SerieVuller.PakkettenAsync(client, pad, adres, geheim, [spot], stop.Token).ConfigureAwait(false);
+                    ct.ThrowIfCancellationRequested();
+                    if (stop.IsCancellationRequested) break;
+                    if (!File.Exists(Path.Combine(pad, AlleSeries.Sleutelbestand))) continue;
+                    int extra;
+                    try
+                    {
+                        extra = await SerieVuller.PakkettenAsync(client, pad, adres, geheim, [spot], stop.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested) { break; }
+                    if (extra > 0) meld(pad);
+                    Interlocked.Add(ref totaal, extra);
+                    lock (db)
+                    {
+                        using var klaar = db.CreateCommand();
+                        klaar.CommandText = "UPDATE pakketten SET tijd=$tijd WHERE bron=$bron AND id=$id";
+                        klaar.Parameters.AddWithValue("$bron", bron);
+                        klaar.Parameters.AddWithValue("$id", spot.MessageId);
+                        klaar.Parameters.AddWithValue("$tijd", extra > 0 ? long.MaxValue : nu);
+                        klaar.ExecuteNonQuery();
+                    }
                 }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { break; }
-                if (extra > 0) meld(pad);
-                Interlocked.Add(ref totaal, extra);
-                lock (db)
-                {
-                    using var klaar = db.CreateCommand();
-                    klaar.CommandText = "UPDATE pakketten SET tijd=$tijd WHERE bron=$bron AND id=$id";
-                    klaar.Parameters.AddWithValue("$bron", bron);
-                    klaar.Parameters.AddWithValue("$id", spot.MessageId);
-                    klaar.Parameters.AddWithValue("$tijd", extra > 0 ? long.MaxValue : nu);
-                    klaar.ExecuteNonQuery();
-                }
-            }
-        }).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+        }
         return totaal;
     }
 }

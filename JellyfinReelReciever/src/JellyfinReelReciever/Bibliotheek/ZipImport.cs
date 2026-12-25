@@ -14,7 +14,8 @@ public sealed partial class SyncDatabase
 {
     public int Archieven { get; private set; }
 
-    public async Task<int> SynchroniseerAsync(NzbClient client, bool series, int max, CancellationToken ct)
+    public async Task<int> SynchroniseerAsync(NzbClient client, bool series, int max, CancellationToken ct,
+        Func<long, Task>? verwerkBatch = null)
     {
         int grootte = max > 0 ? Math.Min(max, 500) : 500;
         var eersteBlok = await client.CatalogusAsync(series, 1, grootte, ct).ConfigureAwait(false);
@@ -52,12 +53,13 @@ public sealed partial class SyncDatabase
                 if (!namen.Add(naam) && !series) continue;
                 if (series && !sleutels.Add(rij.Serie!)) continue;
                 var spots = series ? rij.Afleveringen : null;
-                var episodes = spots == null ? null : SerieVuller.Kies(spots).ToList();
+                var episodes = spots == null ? null : SerieVuller.Kies(spots).OrderByDescending(a => a.Datum).ToList();
                 batch.Add(new(naam, rij.MessageId, rij.Serie, rij.Nfo, episodes?.Count > 0 ? episodes : null));
                 if (spots != null) PlanPakketten(naam, spots, tx);
             }
             tx.Commit();
             Plan(batch);
+            if (verwerkBatch != null) await verwerkBatch(positie).ConfigureAwait(false);
             if (max > 0 && namen.Count >= max) break;
         }
         ct.ThrowIfCancellationRequested();

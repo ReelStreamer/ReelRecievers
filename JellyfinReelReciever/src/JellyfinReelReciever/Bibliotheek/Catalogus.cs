@@ -87,16 +87,18 @@ public sealed partial class SyncDatabase
             using var schrijf = db.CreateCommand();
             schrijf.Transaction = tx;
             schrijf.CommandText = """
-                INSERT OR REPLACE INTO wachtrij
-                SELECT $bron,$naam,$data WHERE $herstel OR NOT EXISTS
+                INSERT OR REPLACE INTO wachtrij(bron,naam,data,positie)
+                SELECT $bron,$naam,$data,$positie WHERE $herstel OR NOT EXISTS
                   (SELECT 1 FROM verwerkt WHERE bron=$bron AND naam=$naam AND data=$data)
                 """;
             schrijf.Parameters.AddWithValue("$bron", bron);
             var naam = schrijf.Parameters.AddWithValue("$naam", "");
             var data = schrijf.Parameters.AddWithValue("$data", "");
+            var volgorde = schrijf.Parameters.AddWithValue("$positie", 0L);
             var herstel = schrijf.Parameters.AddWithValue("$herstel", false);
             foreach (var titel in titels)
             {
+                volgorde.Value = positie++;
                 naam.Value = titel.Serie ?? titel.Naam;
                 data.Value = JsonSerializer.Serialize(titel);
                 if (controleerBestanden && bibliotheek != null)
