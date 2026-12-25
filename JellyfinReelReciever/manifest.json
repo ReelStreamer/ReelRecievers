@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.10",
+        "changelog": "Blijft wachten op de download in plaats van direct op te geven bij een gecomprimeerde release; spotdatum in de NFO (via ReelStreamer) voor correcte sortering op Toegevoegd op.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.10/jellyfinreelreciever_2026.12.25.10.zip",
+        "checksum": "366973a0a3d4642307217fdfedca6ba7",
+        "timestamp": "2026-12-25T18:57:28Z"
+      },
+      {
         "version": "2026.12.15.2",
         "changelog": "Eigen Jellyfin-pluginmanifest in dit repo (los van het gedeelde strammermax/jellyfin-plugins)",
         "targetAbi": "12.2.0.0",
