@@ -70,6 +70,11 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
         if (bibliotheek.GetItemById(video.Id) is null)
         {
             video.Name = "Wordt voorbereid";
+            // Zonder eigen poster toont de speler een zwart scherm terwijl Jellyfin nog navigeert en
+            // buffert, vóórdat de voortgangsvideo zelf een eerste beeld heeft. Hergebruik de poster
+            // van de film zelf, zodat de gebruiker direct iets ziet in plaats van zwart.
+            if (item.GetImagePath(MediaBrowser.Model.Entities.ImageType.Primary, 0) is { } poster && File.Exists(poster))
+                video.SetImagePath(MediaBrowser.Model.Entities.ImageType.Primary, poster);
             bibliotheek.CreateItem(video, null);
         }
 
