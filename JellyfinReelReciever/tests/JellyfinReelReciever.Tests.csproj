@@ -13,6 +13,10 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.4" />
     <PackageReference Include="NUnit" Version="4.3.2" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+    <!-- In de plugin zelf ExcludeAssets="runtime" (Jellyfin levert de assembly zelf); de
+         tests draaien los van Jellyfin en hebben de echte runtime-DLL dus wél nodig. -->
+    <PackageReference Include="Jellyfin.Controller" Version="12.2.0" />
+    <PackageReference Include="Jellyfin.Model" Version="12.2.0" />
     <ProjectReference Include="../src/JellyfinReelReciever/JellyfinReelReciever.csproj" />
   </ItemGroup>
 </Project>
