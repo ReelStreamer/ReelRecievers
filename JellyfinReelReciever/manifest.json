@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.18",
+        "changelog": "Wachtscherm verschijnt sneller op een drukke server: begint direct bij Play, kost de helft van de rekentijd en laat Jellyfin niet meer onnodig wachten.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.18/jellyfinreelreciever_2026.12.25.18.zip",
+        "checksum": "03069ec5eaf3b55e58c2632f060a4a0c",
+        "timestamp": "2026-12-25T21:57:47Z"
+      },
+      {
         "version": "2026.12.25.17",
         "changelog": "Wachtscherm binnen enkele seconden in beeld in plaats van lang zwart, voortgang en bioscooptips van 20 seconden, meer tips, en stoppen stopt de download",
         "targetAbi": "12.2.0.0",
