@@ -8,9 +8,7 @@ namespace JellyfinReelReciever.Bibliotheek;
 public sealed partial class SyncDatabase
 {
     // Gebruik nooit een pad uit het ZIP-bestand. De bestandsnaam volgt uit het beeldformaat.
-    private static async Task<bool?> BewaarPosterAsync(string bibliotheek, string naam, byte[] bytes, CancellationToken ct)
-    {
-        var ext = bytes switch
+    private static string? Extensie(byte[] bytes) => bytes switch
         {
             [0xff, 0xd8, 0xff, ..] => ".jpg",
             [137, 80, 78, 71, 13, 10, 26, 10, ..] => ".png",
@@ -18,7 +16,10 @@ public sealed partial class SyncDatabase
             [82, 73, 70, 70, _, _, _, _, 87, 69, 66, 80, ..] => ".webp",
             _ => null
         };
-        if (ext == null) return null;
+
+    private static bool? PosterNodig(string bibliotheek, string naam, byte[] bytes)
+    {
+        if (Extensie(bytes) == null) return null;
         if (naam != Path.GetFileName(naam) || naam is "" or "." or ".." || !Directory.Exists(bibliotheek))
             throw new InvalidDataException("Ongeldige bibliotheekmap.");
         var map = Path.Combine(bibliotheek, naam);
@@ -32,6 +33,14 @@ public sealed partial class SyncDatabase
                     return false;
             }
         }
+        return true;
+    }
+
+    private static async Task BewaarPosterAsync(string bibliotheek, string naam, byte[] bytes, CancellationToken ct)
+    {
+        if (PosterNodig(bibliotheek, naam, bytes) != true) return;
+        var map = Path.Combine(bibliotheek, naam);
+        var ext = Extensie(bytes);
         if (new DriveInfo(Path.GetFullPath(bibliotheek)).AvailableFreeSpace < 3L * 1024 * 1024 * 1024)
             throw new IOException("Te weinig ruimte voor posters.");
         Directory.CreateDirectory(map);
@@ -41,7 +50,6 @@ public sealed partial class SyncDatabase
         {
             await File.WriteAllBytesAsync(tijdelijk, bytes, ct).ConfigureAwait(false);
             File.Move(tijdelijk, doel);
-            return true;
         }
         finally { File.Delete(tijdelijk); }
     }

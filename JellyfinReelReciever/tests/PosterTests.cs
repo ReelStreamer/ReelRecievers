@@ -7,6 +7,18 @@ public sealed partial class SyncTests
 {
     private byte[]? poster;
 
+    [Test]
+    public async Task GeenBibliotheekwijzigingenTotFaseTwee()
+    {
+        poster = [255, 216, 255, 224, 0];
+        using (var db = new SyncDatabase(Pad, "films", map.FullName))
+            await db.SynchroniseerAsync(client, false, 500, default);
+        Assert.That(map.GetDirectories(), Is.Empty);
+        using var vervolg = new SyncDatabase(Pad, "films", map.FullName);
+        await vervolg.VerwerkAsync(map.FullName, "http://jf", "test", _ => {}, default);
+        Assert.That(File.ReadAllBytes(Path.Combine(map.FullName, "Film1", "poster.jpg")), Is.EqualTo(poster));
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task PosterBijBestaandeTitel(bool serie)

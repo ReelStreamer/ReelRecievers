@@ -14,8 +14,7 @@ public sealed partial class SyncDatabase
 {
     public int Archieven { get; private set; }
 
-    public async Task<int> SynchroniseerAsync(NzbClient client, bool series, int max, CancellationToken ct,
-        Func<long, Task>? verwerkBatch = null)
+    public async Task<int> SynchroniseerAsync(NzbClient client, bool series, int max, CancellationToken ct)
     {
         int grootte = max > 0 ? Math.Min(max, 500) : 500;
         var eersteBlok = await client.CatalogusAsync(series, 1, grootte, ct).ConfigureAwait(false);
@@ -55,11 +54,11 @@ public sealed partial class SyncDatabase
                 var spots = series ? rij.Afleveringen : null;
                 var episodes = spots == null ? null : SerieVuller.Kies(spots).OrderByDescending(a => a.Datum).ToList();
                 var nfo = rij.Nfo;
-                var nieuw = false;
+                byte[]? nieuw = null;
                 if (bibliotheek != null && rij.Poster != null)
                 {
-                    var resultaat = await BewaarPosterAsync(bibliotheek, naam, rij.Poster, ct).ConfigureAwait(false);
-                    nieuw = resultaat == true;
+                    var resultaat = PosterNodig(bibliotheek, naam, rij.Poster);
+                    if (resultaat == true) nieuw = rij.Poster;
                     if (resultaat.HasValue && xml.Elements("thumb").FirstOrDefault(t => (string?)t.Attribute("aspect") == "poster") is { } thumb)
                     {
                         thumb.Remove(); // Jellyfin vindt de lokale poster zelf.
@@ -72,7 +71,6 @@ public sealed partial class SyncDatabase
             }
             tx.Commit();
             Plan(batch);
-            if (verwerkBatch != null) await verwerkBatch(positie).ConfigureAwait(false);
             if (max > 0 && namen.Count >= max) break;
         }
         ct.ThrowIfCancellationRequested();

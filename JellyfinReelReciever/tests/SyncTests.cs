@@ -118,8 +118,8 @@ public sealed partial class SyncTests
         aantal = 2;
         using var tweede = new SyncDatabase(Pad, "films");
         var namen = new List<string>();
-        await tweede.SynchroniseerAsync(client, false, 500, default, grens =>
-            tweede.VerwerkAsync(map.FullName, "http://jf", "test", pad => namen.Add(Path.GetFileName(pad)), default, grens: grens));
+        await tweede.SynchroniseerAsync(client, false, 500, default);
+        await tweede.VerwerkAsync(map.FullName, "http://jf", "test", pad => namen.Add(Path.GetFileName(pad)), default);
         Assert.That(namen, Is.EqualTo(new[] { "Film2", "Film1" }));
     }
 

@@ -19,7 +19,7 @@ public sealed partial class SyncDatabase
         List<AfleveringSpot>? Episodes = null)
     {
         [System.Text.Json.Serialization.JsonIgnore]
-        public bool NieuwePoster { get; init; }
+        public byte[]? NieuwePoster { get; init; }
     }
 
     // Fase 1: download per pagina de lijst plus alle beschikbare metadata. Nog geen schijfverkeer in de mediamappen.
@@ -120,7 +120,17 @@ public sealed partial class SyncDatabase
                         bestaand.ExecuteNonQuery();
                     }
                 }
-                if (titel.NieuwePoster) herstel.Value = true;
+                if (titel.NieuwePoster is { } beeld)
+                {
+                    using var poster = db.CreateCommand();
+                    poster.Transaction = tx;
+                    poster.CommandText = "INSERT OR REPLACE INTO posters VALUES($bron,$naam,$beeld)";
+                    poster.Parameters.AddWithValue("$bron", bron);
+                    poster.Parameters.AddWithValue("$naam", naam.Value);
+                    poster.Parameters.AddWithValue("$beeld", beeld);
+                    poster.ExecuteNonQuery();
+                    herstel.Value = true;
+                }
                 schrijf.ExecuteNonQuery();
                 herstel.Value = false;
             }

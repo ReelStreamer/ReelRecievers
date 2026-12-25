@@ -18,22 +18,23 @@ public sealed partial class SyncDatabase
         return Path.Combine(pad, $"Season {a.Seizoen:00}", $"{kort} S{a.Seizoen:00}E{a.Aflevering:00}.strm");
     }
 
-    private sealed record Werk(string Sleutel, Titel Titel, Titel? Vorige);
+    private sealed record Werk(string Sleutel, Titel Titel, Titel? Vorige, byte[]? Poster);
 
-    private List<Werk> Volgende(long grens)
+    private List<Werk> Volgende()
     {
         using var lees = db.CreateCommand();
         lees.CommandText = """
-            SELECT w.naam,w.data,v.data FROM wachtrij w LEFT JOIN verwerkt v
-            ON w.bron=v.bron AND w.naam=v.naam WHERE w.bron=$bron AND w.positie<$grens ORDER BY w.positie,w.rowid LIMIT 25
+            SELECT w.naam,w.data,v.data,p.beeld FROM wachtrij w LEFT JOIN verwerkt v
+            ON w.bron=v.bron AND w.naam=v.naam LEFT JOIN posters p ON p.bron=w.bron AND p.naam=w.naam
+            WHERE w.bron=$bron ORDER BY w.positie,w.rowid LIMIT 25
             """;
         lees.Parameters.AddWithValue("$bron", bron);
-        lees.Parameters.AddWithValue("$grens", grens);
         using var rows = lees.ExecuteReader();
         var taken = new List<Werk>();
         while (rows.Read())
             taken.Add(new(rows.GetString(0), JsonSerializer.Deserialize<Titel>(rows.GetString(1))!,
-                rows.IsDBNull(2) ? null : JsonSerializer.Deserialize<Titel>(rows.GetString(2))));
+                rows.IsDBNull(2) ? null : JsonSerializer.Deserialize<Titel>(rows.GetString(2)),
+                rows.IsDBNull(3) ? null : (byte[])rows.GetValue(3)));
         return taken;
     }
 
@@ -44,6 +45,7 @@ public sealed partial class SyncDatabase
         klaar.Transaction = tx;
         klaar.CommandText = """
             INSERT OR REPLACE INTO verwerkt SELECT bron,naam,data FROM wachtrij WHERE bron=$bron AND naam=$naam;
+            DELETE FROM posters WHERE bron=$bron AND naam=$naam;
             DELETE FROM wachtrij WHERE bron=$bron AND naam=$naam;
             """;
         klaar.Parameters.AddWithValue("$bron", bron);
@@ -58,14 +60,14 @@ public sealed partial class SyncDatabase
 
     // Fase 2: geen netwerk nodig. Bevestig pas nadat Jellyfin de paden heeft ontvangen.
     public async Task<int> VerwerkAsync(string map, string adres, string geheim, Action<string> meld,
-        CancellationToken ct, IProgress<double>? voortgang = null, long grens = long.MaxValue)
+        CancellationToken ct, IProgress<double>? voortgang = null)
     {
         var gedaan = 0;
         using var tel = db.CreateCommand();
         tel.CommandText = "SELECT COUNT(*) FROM wachtrij WHERE bron=$bron";
         tel.Parameters.AddWithValue("$bron", bron);
         var totaal = Convert.ToInt32(tel.ExecuteScalar());
-        while (Volgende(grens) is { Count: > 0 } taken)
+        while (Volgende() is { Count: > 0 } taken)
         {
             if (!Directory.Exists(map)) throw new NzbFout("Bibliotheekmap is niet bereikbaar.");
             if (gedaan > 0) await Task.Delay(taken[0].Titel.Serie == null ? 2000 : 500, ct).ConfigureAwait(false);
@@ -88,6 +90,7 @@ public sealed partial class SyncDatabase
         {
             ct.ThrowIfCancellationRequested();
             var titel = werk.Titel;
+            if (werk.Poster != null) await BewaarPosterAsync(map, titel.Naam, werk.Poster, ct).ConfigureAwait(false);
             var pad = Directory.CreateDirectory(Path.Combine(map, titel.Naam)).FullName;
             if (titel.Serie == null)
             {

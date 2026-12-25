@@ -48,14 +48,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                 {
                     var klok = Stopwatch.StartNew();
                     using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
-                    var verwerkt = 0;
-                    async Task VerwerkBatch(long grens)
-                    {
-                        verwerkt += await db.VerwerkAsync(map, c.JellyfinAdres, c.Geheim, monitor.ReportFileSystemChanged,
-                            cancellationToken, grens: grens).ConfigureAwait(false);
-                    }
-                    var aantal = await db.SynchroniseerAsync(client, series, max, cancellationToken, VerwerkBatch).ConfigureAwait(false);
-                    log.LogInformation("Tijdens ZIP-import aangemeld: {Aantal} {Soort}", verwerkt, series ? "series" : "films");
+                    var aantal = await db.SynchroniseerAsync(client, series, max, cancellationToken).ConfigureAwait(false);
                     log.LogInformation("Catalogus {Soort}: {Aantal} titels, {Zip} ZIP-bestanden, {Cache} uit cache, {Api} losse metadata-items, ongewijzigd {Gelijk}, {Ms} ms",
                         series ? "series" : "films", aantal, db.Archieven, db.Gevonden, db.Opgevraagd, db.Overgeslagen, klok.ElapsedMilliseconds);
                 }
@@ -64,6 +57,8 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                     fouten.Add(e);
                 }
             }
+            if (fouten.Count != 0) throw new AggregateException(fouten);
+            log.LogInformation("Catalogus compleet, fase 2 start voor Jellyfin");
             progress.Report(50);
             for (var i = 0; i < taken.Count; i++)
             {
@@ -76,19 +71,19 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                         cancellationToken, deel).ConfigureAwait(false);
                     log.LogInformation("Aangemeld bij Jellyfin: {Aantal} {Soort} in {Ms} ms",
                         aantal, series ? "series" : "films", klok.ElapsedMilliseconds);
-                    if (series && fouten.Count == 0)
-                    {
-                        using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
-                        var extra = await db.PakkettenAsync(client, map, c.JellyfinAdres, c.Geheim,
-                            monitor.ReportFileSystemChanged, cancellationToken).ConfigureAwait(false);
-                        log.LogInformation("Uit seizoenspakketten: {Aantal} nieuwe afleveringen", extra);
-                    }
                     deel.Report(100);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     fouten.Add(e);
                 }
+            }
+            if (fouten.Count == 0 && c.AlleSeries)
+            {
+                using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
+                var extra = await taken[0].Db.PakkettenAsync(client, c.Seriemap, c.JellyfinAdres, c.Geheim,
+                    monitor.ReportFileSystemChanged, cancellationToken).ConfigureAwait(false);
+                log.LogInformation("Uit seizoenspakketten: {Aantal} nieuwe afleveringen", extra);
             }
         }
         finally
