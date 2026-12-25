@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.25.14",
+        "changelog": "Terug naar de werkende versie van .10: alle experimentele wijzigingen van vanavond (wachttijd, StopBijAfhaken, IntroAanbieder, wachtscherm-pacing) teruggedraaid.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.25.14/jellyfinreelreciever_2026.12.25.14.zip",
+        "checksum": "4270e93da4d0457ad7bc60ed51d9981b",
+        "timestamp": "2026-12-25T20:36:53Z"
+      },
+      {
         "version": "2026.12.25.13",
         "changelog": "Wachtscherm wordt nu betrouwbaar getoond (geen onterechte directe-afspeel-poging meer bij een lopende download), waardoor stoppen-tijdens-wachten ook weer echt de download afbreekt.",
         "targetAbi": "12.2.0.0",
