@@ -4,7 +4,6 @@ using ReelReciever.Core.Nzb;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
@@ -38,21 +37,11 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
         {
             if (await SpeelVerwijzing.LeesAsync(item.Path).ConfigureAwait(false) is not { } v) return [];
             var verbinding = new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel);
-            // Een echte statuscontrole, maar met een kort budget: lukt die niet op tijd, dan altijd het
-            // wachtscherm tonen (veilige kant) in plaats van Jellyfin lang te laten wachten. Geen gok op
-            // een gecachet streamadres hier: dat telt al "levend" bij elk niet-keihard-geweigerd antwoord,
-            // ook als de download nog lang niet klaar is.
-            try
-            {
-                using var snel = new CancellationTokenSource(TimeSpan.FromSeconds(6));
-                var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, snel.Token).ConfigureAwait(false);
-                if (stand.Klaar) return [];
-            }
-            catch (OperationCanceledException)
-            {
-                // Geen zekerheid binnen 6s: toon het wachtscherm; daar wordt de echte status verder gevolgd.
-            }
-
+            using var grens = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var client = new NzbClient(verbinding);
+            if (await SpeelAdressen.BekendAsync(client, v.Id, v.Bestand, grens.Token).ConfigureAwait(false) is not null) return [];
+            var stand = await Voorbereiding.StandAsync(verbinding, v.Id, v.Bestand, grens.Token).ConfigureAwait(false);
+            if (stand.Klaar) return [];
             if (StatusStream.Lettertype() is null)
             {
                 log.LogWarning("Voortgangsvideo: geen lettertype gevonden (installeer fonts-dejavu-core).");
@@ -62,7 +51,7 @@ public class IntroAanbieder(ILibraryManager bibliotheek, IFileSystem bestanden, 
             var intro = Maak(item, c.JellyfinAdres, c.Geheim);
             return intro is null ? [] : [intro];
         }
-        catch (Exception e) when (e is IOException or UriFormatException or OperationCanceledException or HttpRequestException or System.Text.Json.JsonException)
+        catch (Exception e) when (e is IOException or UriFormatException or OperationCanceledException)
         {
             log.LogWarning("Voortgangsvideo niet gemaakt: {Fout}", e.Message);
             return [];

@@ -33,20 +33,19 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
 
     private void Gestopt(object? afzender, PlaybackStopEventArgs e)
     {
-        // Ofwel het wachtscherm (intro) stopt, ofwel de film zelf (als er geen wachtscherm nodig was).
-        if (Plugin.Instance?.Configuration.StopDownloaden != true || e.Item is not { } item) return;
-        var filmId = IntroAanbieder.Films.TryGetValue(item.Id, out var film) ? film : item.Id;
-        _ = Task.Run(() => BreekAfAsync(filmId));
+        if (Plugin.Instance?.Configuration.StopDownloaden == true && e.Item is { } intro && IntroAanbieder.Films.TryGetValue(intro.Id, out var film))
+        {
+            _ = Task.Run(() => BreekAfAsync(intro.Id, film));
+        }
     }
 
-    private async Task BreekAfAsync(Guid filmId)
+    private async Task BreekAfAsync(Guid intro, Guid filmId)
     {
         try
         {
             // Even wachten: wie meteen opnieuw op afspelen drukt, houdt zijn download.
             await Task.Delay(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-            if (sessies.Sessions.Any(s => s.NowPlayingItem?.Id is { } nu
-                    && (nu == filmId || (IntroAanbieder.Films.TryGetValue(nu, out var f) && f == filmId)))) return;
+            if (sessies.Sessions.Any(s => s.NowPlayingItem?.Id is { } nu && (nu == intro || nu == filmId))) return;
             var c = Plugin.Instance!.Configuration;
             if (bibliotheek.GetItemById(filmId) is not { } film || await SpeelVerwijzing.LeesAsync(film.Path).ConfigureAwait(false) is not { } v) return;
 

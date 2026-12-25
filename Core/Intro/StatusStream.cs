@@ -118,10 +118,9 @@ public static class StatusStream
                  {
                      "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "image2pipe", "-framerate", "5", "-c:v", "mjpeg", "-i", "pipe:0",
                      "-re", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", "30",
+                     "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-pix_fmt", "yuv420p", "-r", "30", "-g", "60",
                      "-c:a", "aac", "-b:a", "64k",
-                     // Kleine segmenten: de speler hoeft minder te bufferen voor het eerste beeld.
-                     "-f", "hls", "-hls_time", "1", "-hls_list_size", "0", "-hls_playlist_type", "event",
+                     "-f", "hls", "-hls_time", "2", "-hls_list_size", "0", "-hls_playlist_type", "event",
                      "-hls_segment_filename", "deel%05d.ts", "status.m3u8",
                  })
         {

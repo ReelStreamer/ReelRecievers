@@ -9,12 +9,11 @@ namespace ReelReciever.Core.Intro;
 public sealed record Tip(string Titel, string Soort, string? Beschrijving, byte[]? Poster);
 
 /// <summary>
-/// Wisselt bij lang wachten het voortgangsbeeld af met bioscooptips: twintig seconden voortgang, twintig
-/// seconden een film (genoeg om de beschrijving te lezen).
+/// Wisselt bij lang wachten het voortgangsbeeld af met bioscooptips: één seconde voortgang, tien seconden een film.
 /// </summary>
 public sealed class Tipwissel(Tekenaar tekenaar, Func<CancellationToken, Task<IReadOnlyList<Tip>>>? haal)
 {
-    private const double Voortgang = 20, Film = 20;
+    private const double Voortgang = 1, Film = 10;
     private Task<IReadOnlyList<Tip>>? _vraag;
     private byte[]? _plaatje;
     private (long Ronde, Stand? Stand) _getekend;

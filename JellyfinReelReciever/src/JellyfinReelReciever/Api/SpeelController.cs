@@ -20,10 +20,8 @@ public class SpeelController : ControllerBase
 {
     // Jellyfin's spelers proberen een 503 niet zelf opnieuw; blijf daarom zelf op de download wachten
     // in plaats van meteen op te geven zodra een gecomprimeerde release nog niet uitgepakt is.
-    // De "interne speler" die eerst de streaminfo opvraagt, geeft het zelf op na ~30s: ruim daaronder
-    // blijven, anders sluit de speler de verbinding voordat wij ooit antwoorden.
     private static readonly TimeSpan WachtInterval = TimeSpan.FromSeconds(3);
-    private static readonly TimeSpan WachtTotaal = TimeSpan.FromSeconds(18);
+    private static readonly TimeSpan WachtTotaal = TimeSpan.FromSeconds(45);
 
     [HttpGet("Speel")]
     [HttpHead("Speel")]

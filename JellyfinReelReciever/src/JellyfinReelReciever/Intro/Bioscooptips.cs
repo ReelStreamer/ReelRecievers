@@ -26,13 +26,11 @@ public class Bioscooptips(IProviderManager bronnen, IHttpClientFactory http, ILo
         {
             using var client = new NzbClient(verbinding);
             var nzb = await client.HaalNzbAsync(messageId, ct).ConfigureAwait(false);
-            // De plugin geeft er drie per keer; elke volgende vraag (met de vorige uitgesloten) levert de volgende drie.
-            var films = new List<Trailer>();
-            for (var ronde = 0; ronde < 4; ronde++)
+            var films = await client.TrailersAsync(nzb.Id, tmdb, string.Empty, ct).ConfigureAwait(false);
+            // De plugin geeft er drie per keer; een tweede vraag levert de volgende drie.
+            if (films.Count > 0)
             {
-                var volgende = await client.TrailersAsync(nzb.Id, tmdb, string.Join(',', films.Select(f => f.Youtube)), ct).ConfigureAwait(false);
-                if (volgende.Count == 0) break;
-                films.AddRange(volgende);
+                films.AddRange(await client.TrailersAsync(nzb.Id, tmdb, string.Join(',', films.Select(f => f.Youtube)), ct).ConfigureAwait(false));
             }
 
             foreach (var film in films.Where(f => f.Soort.Contains("bioscoop", StringComparison.OrdinalIgnoreCase)))
