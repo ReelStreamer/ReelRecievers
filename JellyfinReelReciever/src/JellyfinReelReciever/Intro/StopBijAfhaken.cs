@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging;
 
 namespace JellyfinReelReciever.Intro;
 
-/// <summary>Als iemand het wachtscherm verlaat en niemand anders wacht: de download afbreken (instelbaar).</summary>
+/// <summary>Als iemand het wachtscherm of de film verlaat en niemand anders kijkt: de download afbreken (instelbaar).</summary>
 public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek, IApplicationPaths paden, ILogger<StopBijAfhaken> log) : IHostedService
 {
     private static readonly TimeSpan Stil = TimeSpan.FromSeconds(45);
@@ -41,10 +41,10 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
 
     private void Gestopt(object? afzender, PlaybackStopEventArgs e)
     {
-        if (Plugin.Instance?.Configuration.StopDownloaden == true && e.Item is { } intro && IntroAanbieder.Films.TryGetValue(intro.Id, out var film))
-        {
-            _ = Task.Run(() => BreekAfAsync(intro.Id, film));
-        }
+        if (Plugin.Instance?.Configuration.StopDownloaden != true || e.Item is not { } item) return;
+        // Ook wie de film zelf stopt: die speelt al terwijl de rest nog binnenkomt. Andere media hebben geen .strm van ons.
+        if (IntroAanbieder.Films.TryGetValue(item.Id, out var film)) _ = Task.Run(() => BreekAfAsync(item.Id, film));
+        else if (item.Path?.EndsWith(".strm", StringComparison.OrdinalIgnoreCase) == true) _ = Task.Run(() => BreekAfAsync(Guid.Empty, item.Id));
     }
 
     private void ZoekVerlaten()
@@ -88,7 +88,7 @@ public class StopBijAfhaken(ISessionManager sessies, ILibraryManager bibliotheek
             }
 
             await client.WisDownloadAsync(nzb.Id, grens.Token).ConfigureAwait(false);
-            log.LogInformation("Download afgebroken: niemand wacht meer op {Film}", film.Name);
+            log.LogInformation("Download afgebroken: niemand kijkt meer naar {Film}", film.Name);
         }
         catch (Exception e) when (e is NzbFout or HttpRequestException or IOException or OperationCanceledException or System.Text.Json.JsonException)
         {
