@@ -40,7 +40,7 @@ public sealed partial class SyncTests
             Interlocked.Increment(ref aanvragen);
             if (oud) return Results.NotFound();
             if (fout) return Results.StatusCode(503);
-            var rijen = Enumerable.Range(1, this.aantal).Reverse().Skip((pagina-1)*aantal).Take(aantal)
+            var rijen = vast ?? Enumerable.Range(1, this.aantal).Reverse().Skip((pagina-1)*aantal).Take(aantal)
                 .Select(i => new CatalogusRij($"id{i}", $"Film{i}", soort == "films" ? null : $"serie{i}", null,
                     soort == "films" ? $"<movie><title>Film{i}</title></movie>" : "<tvshow><title>Serie</title></tvshow>", spots)).ToList();
             using var buffer = new MemoryStream();

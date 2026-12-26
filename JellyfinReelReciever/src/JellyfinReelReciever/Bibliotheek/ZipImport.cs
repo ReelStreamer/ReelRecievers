@@ -27,7 +27,7 @@ public sealed partial class SyncDatabase
         Archieven++;
         if (Ongewijzigd(eersteBlok)) return 0;
         var bestaande = BestaandeMappen(series, ct);
-        var namen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var namen = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);     // mapnaam -> met filmgegevens
         var sleutels = new HashSet<string>();
         var laatste = (int)Math.Ceiling(eersteBlok.Totaal / (double)grootte);
         var paginas = Vooruit.PaginasAsync(async (nr, stop) =>
@@ -53,8 +53,13 @@ public sealed partial class SyncDatabase
                 var titel = rij.Info == null && xml.Element("year") is { } jaar
                     ? $"{rij.Titel} ({jaar.Value})" : rij.Titel;
                 var naam = bestaande.GetValueOrDefault(rij.Serie ?? rij.MessageId) ?? StrmSchrijver.Naam(titel, rij.Info);
-                if (max > 0 && namen.Count >= max && !namen.Contains(naam)) break;
-                if (!namen.Add(naam) && !series) continue;
+                if (max > 0 && namen.Count >= max && !namen.ContainsKey(naam)) break;
+                // Een verzamelpakket zonder filmgegevens kan van vroeger nog de map van een losse film bezetten; die film gaat voor.
+                if (!namen.TryAdd(naam, rij.Info != null) && !series)
+                {
+                    if (namen[naam] || rij.Info == null) continue;
+                    namen[naam] = true;
+                }
                 if (series && !sleutels.Add(rij.Serie!)) continue;
                 // De server heeft al gekozen; alleen wat geen afleveringsnummer heeft valt af.
                 var episodes = series ? rij.Afleveringen?.FindAll(a => a.Seizoen != null && a.Aflevering != null) : null;

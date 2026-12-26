@@ -83,6 +83,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
             }
             await MeldMappenAanAsync(taken.ConvertAll(t => t.Map), cancellationToken).ConfigureAwait(false);
             foreach (var taak in taken) LeesIn(taak.Map, cancellationToken);
+            await Vastlopers.VerwerkAsync(bibliotheek, paden.DataPath, taken.ConvertAll(t => t.Map), DateTimeOffset.UtcNow, log, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
