@@ -4,6 +4,7 @@ using ReelReciever.Core.Nzb;
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,18 +26,38 @@ namespace JellyfinReelReciever.Bibliotheek;
 public class SerieFilter(ILibraryManager bibliotheek, IFileSystem bestanden, ILogger<SerieFilter> log) : IAsyncActionFilter
 {
     private static readonly ConcurrentDictionary<Guid, DateTime> Gevuld = new();
-    private static readonly SemaphoreSlim Slot = new(1, 1);
+    private static readonly ConcurrentDictionary<Guid, Lazy<Task>> Bezig = new();
+    private static readonly SemaphoreSlim Slot = new(3, 3);
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         if (context.ActionDescriptor is ControllerActionDescriptor { ActionName: "GetSeasons" or "GetEpisodes" }
             && context.ActionArguments.TryGetValue("seriesId", out var v) && v is Guid id)
         {
-            await VulAsync(id, context.HttpContext.RequestAborted).ConfigureAwait(false);
+            await WachtKortAsync(id).ConfigureAwait(false);
         }
 
         await next().ConfigureAwait(false);
     }
+
+    // Seizoenspakketten uitzoeken kan minuten duren en de TV-app geeft na 30 seconden op (en sluit zich dan af).
+    // Daarom maar even wachten; het vullen loopt door en de volgende keer staat alles er.
+    private async Task WachtKortAsync(Guid id)
+    {
+        if (Gevuld.TryGetValue(id, out var toen) && DateTime.UtcNow - toen < TimeSpan.FromHours(6)) return;
+        var werk = Bezig.GetOrAdd(id, _ => new(() => Task.Run(async () =>
+        {
+            using var grens = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+            try { await VulAsync(id, grens.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { log.LogWarning("Serie vullen duurde te lang; volgende keer verder"); }
+            finally { Bezig.TryRemove(id, out Lazy<Task>? _); }
+        }))).Value;
+        var leeg = bibliotheek.GetItemById(id) is Series serie && !HeeftAfleveringen(serie.Path);
+        await Task.WhenAny(werk, Task.Delay(TimeSpan.FromSeconds(leeg ? 15 : 2))).ConfigureAwait(false);
+    }
+
+    private static bool HeeftAfleveringen(string map) => Directory.Exists(map)
+        && Directory.EnumerateDirectories(map, "Season *").Any(s => Directory.EnumerateFiles(s, "*.strm").Any());
 
     private async Task VulAsync(Guid id, CancellationToken ct)
     {
@@ -82,6 +103,7 @@ public class Registratie : IPluginServiceRegistrator
         services.AddSingleton<OverzichtPosters>();
         services.AddHostedService(sp => sp.GetRequiredService<OverzichtPosters>());
         services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, Web.ScriptInvoegen>();
+        services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, KortOnderzoek>();
         services.AddSingleton<Intro.Wachtvideo>();
         services.AddSingleton<IIntroProvider, Intro.IntroAanbieder>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, Intro.StopBijAfhaken>();
