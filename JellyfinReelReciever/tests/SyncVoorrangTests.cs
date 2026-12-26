@@ -32,4 +32,31 @@ public sealed partial class SyncTests
         Assert.That(await Draai(kaal, film with { Nfo = film.Nfo.Replace(">x<", ">y<") }), Does.Contain("id=film2008"), "en blijft dat");
         Assert.That(await Draai(film, film with { MessageId = "ander" }), Does.Contain("id=film2008"), "bij twee met gegevens blijft de eerste");
     }
+
+    [Test]
+    public async Task VerouderdeLinkWordtBijgewerkt_EigenBestandVanGebruikerNiet()
+    {
+        var rijen = new[] { "a", "b", "c" }.Select(n => new CatalogusRij("nieuw" + n, "Film " + n, null, null, $"<movie><title>Film {n}</title></movie>", null)).ToList();
+        string Strm(string n) => Path.Combine(map.FullName, "Film " + n, "Film " + n + ".strm");
+        async Task Zet(string n, string inhoud)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Strm(n))!);
+            await File.WriteAllTextAsync(Strm(n), inhoud);
+            await File.WriteAllTextAsync(Path.Combine(map.FullName, "Film " + n, "movie.nfo"), "<movie/>");
+        }
+        await Zet("a", "http://oud:8096/JellyfinNZBReciever/Speel?id=oud%40spot.net&k=1");       // oude pluginnaam en oude keuze
+        await Zet("b", "http://jf/JellyfinReelReciever/Speel?id=ouder&k=2");
+        await Zet("c", "http://elders/mijn-eigen-film.mkv");
+        vast = rijen;
+        aantal = rijen.Count;
+        using var db = new SyncDatabase(Pad, "test", map.FullName);
+        await db.SynchroniseerAsync(client, false, 0, default);
+        await db.VerwerkAsync(map.FullName, "http://jf", "geheim", _ => { }, default);
+        Assert.Multiple(() =>
+        {
+            Assert.That(File.ReadAllText(Strm("a")), Does.StartWith("http://jf/JellyfinReelReciever/Speel?id=nieuwa&"));
+            Assert.That(File.ReadAllText(Strm("b")), Does.Contain("id=nieuwb&"));
+            Assert.That(File.ReadAllText(Strm("c")), Is.EqualTo("http://elders/mijn-eigen-film.mkv"));
+        });
+    }
 }

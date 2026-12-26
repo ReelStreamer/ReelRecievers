@@ -112,8 +112,9 @@ public sealed partial class SyncDatabase
                 if (controleerBestanden && bibliotheek != null)
                 {
                     var map = Path.Combine(bibliotheek, titel.Naam);
+                    var strm = Path.Combine(map, titel.Naam + ".strm");
                     herstel.Value = titel.Serie == null
-                        ? !File.Exists(Path.Combine(map, titel.Naam + ".strm")) || !File.Exists(Path.Combine(map, "movie.nfo"))
+                        ? !File.Exists(strm) || !File.Exists(Path.Combine(map, "movie.nfo")) || EigenBestand.Verouderd(strm, titel.Id)
                         : !File.Exists(Path.Combine(map, AlleSeries.Sleutelbestand)) || !File.Exists(Path.Combine(map, "tvshow.nfo"))
                           || titel.Episodes?.Any(a => !File.Exists(EpisodePad(map, a))) == true;
                     if (herstel.Value is false && (titel.Serie == null ||

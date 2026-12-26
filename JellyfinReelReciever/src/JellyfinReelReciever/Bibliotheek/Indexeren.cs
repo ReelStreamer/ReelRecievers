@@ -132,16 +132,21 @@ public sealed partial class SyncDatabase
         }
     }
 
-    // Overschrijf alleen eigen, ongewijzigde bestanden. Een onderbroken schrijfactie mag geen half bestand achterlaten.
+    // Overschrijf alleen eigen bestanden, niet wat de gebruiker heeft aangepast. Een onderbroken schrijfactie mag geen half bestand achterlaten.
     private static async Task SchrijfAsync(string pad, string tekst, string? vorige, CancellationToken ct)
     {
-        if (File.Exists(pad) && (vorige == null || vorige == tekst ||
-            await File.ReadAllTextAsync(pad, ct).ConfigureAwait(false) != vorige)) return;
+        var bestaat = File.Exists(pad);
+        if (bestaat)
+        {
+            // Een eigen afspeellink mag altijd vervangen worden, ook als hij nog van een oude naam, sleutel of keuze is.
+            var oud = await File.ReadAllTextAsync(pad, ct).ConfigureAwait(false);
+            if (oud == tekst || (oud != vorige && EigenBestand.Id(oud) == null)) return;
+        }
         var tijdelijk = pad + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             await File.WriteAllTextAsync(tijdelijk, tekst, ct).ConfigureAwait(false);
-            File.Move(tijdelijk, pad, vorige != null);
+            File.Move(tijdelijk, pad, bestaat);
         }
         finally { File.Delete(tijdelijk); }
     }

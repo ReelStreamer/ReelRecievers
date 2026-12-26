@@ -113,13 +113,7 @@ public sealed partial class SyncDatabase
             {
                 foreach (var sleutel in File.ReadLines(pad)) uit.TryAdd(sleutel, naam);
             }
-            else if (Uri.TryCreate(File.ReadLines(pad).FirstOrDefault(), UriKind.Absolute, out var url)
-                && (url.AbsolutePath.EndsWith("/JellyfinNZBReciever/Speel", StringComparison.OrdinalIgnoreCase)
-                    || url.AbsolutePath.EndsWith("/JellyfinReelReciever/Speel", StringComparison.OrdinalIgnoreCase)))
-            {
-                var id = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url.Query)["id"].ToString();
-                if (id.Length > 0) uit.TryAdd(id, naam);
-            }
+            else if (EigenBestand.Id(File.ReadLines(pad).FirstOrDefault()) is { } id) uit.TryAdd(id, naam);
         }
         return uit;
     }
