@@ -12,7 +12,7 @@ using ReelReciever.Core.Nzb;
 
 namespace JellyfinReelReciever.Bibliotheek;
 
-public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, ILogger<SyncTaak> log) : IScheduledTask
+public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, DatabaseOnderhoud onderhoud, ILogger<SyncTaak> log) : IScheduledTask
 {
     public string Name => "ReelStreamer: films en series synchroniseren";
     public string Key => "JellyfinReelRecieverSync";
@@ -30,6 +30,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
         var c = plugin.Configuration;
         if (!c.AlleFilms && !c.AlleSeries) return;
         TaakHulp.Controleer(plugin);
+        onderhoud.StartZoNodig();
         var taken = new List<(bool Series, string Map, int Max, SyncDatabase Db)>();
         var fouten = new List<Exception>();
         void VoegToe(bool series, string map, int max)
@@ -69,6 +70,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                     var deel = new Deel(progress, i, taken.Count);
                     var aantal = await db.VerwerkAsync(map, c.JellyfinAdres, c.Geheim, monitor.ReportFileSystemChanged,
                         cancellationToken, deel).ConfigureAwait(false);
+                    onderhoud.Nieuw(aantal);
                     log.LogInformation("Aangemeld bij Jellyfin: {Aantal} {Soort} in {Ms} ms",
                         aantal, series ? "series" : "films", klok.ElapsedMilliseconds);
                     deel.Report(100);
@@ -83,6 +85,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                 using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
                 var extra = await taken[0].Db.PakkettenAsync(client, c.Seriemap, c.JellyfinAdres, c.Geheim,
                     monitor.ReportFileSystemChanged, cancellationToken).ConfigureAwait(false);
+                onderhoud.Nieuw(extra);
                 log.LogInformation("Uit seizoenspakketten: {Aantal} nieuwe afleveringen", extra);
             }
         }

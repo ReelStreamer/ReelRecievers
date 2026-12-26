@@ -100,6 +100,7 @@ public class Registratie : IPluginServiceRegistrator
     {
         services.AddSingleton<SerieFilter>();
         services.AddSingleton<Voorwarmen>();
+        services.AddSingleton<DatabaseOnderhoud>();
         services.AddSingleton<OverzichtPosters>();
         services.AddHostedService(sp => sp.GetRequiredService<OverzichtPosters>());
         services.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, Web.ScriptInvoegen>();
