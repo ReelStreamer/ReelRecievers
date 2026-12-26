@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.26.12",
+        "changelog": "ReelStreamer kiest de afleveringen, de plugin neemt ze over",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.26.12/jellyfinreelreciever_2026.12.26.12.zip",
+        "checksum": "1fa2c61732ea3e97e9e0721efa792ca3",
+        "timestamp": "2026-12-26T12:54:44Z"
+      },
+      {
         "version": "2026.12.26.9",
         "changelog": "Werkt weer op Jellyfin 12.2; een nieuwe bibliotheekmap wordt meteen aangemeld, zonder volledige scan",
         "targetAbi": "12.2.0.0",
