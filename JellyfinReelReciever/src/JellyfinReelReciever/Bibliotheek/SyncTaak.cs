@@ -60,7 +60,6 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
             }
             if (fouten.Count != 0) throw new AggregateException(fouten);
             log.LogInformation("Fase 2 start voor Jellyfin");
-            await MeldMappenAanAsync(taken.ConvertAll(t => t.Map), cancellationToken).ConfigureAwait(false);
             progress.Report(50);
             for (var i = 0; i < taken.Count; i++)
             {
@@ -81,6 +80,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                     fouten.Add(e);
                 }
             }
+            await MeldMappenAanAsync(taken.ConvertAll(t => t.Map), cancellationToken).ConfigureAwait(false);
             if (fouten.Count == 0 && c.AlleSeries && taken[0].Db.RuimteTekort == null)
             {
                 using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
@@ -102,14 +102,21 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
         if (fouten.Count != 0) throw new AggregateException(fouten);
     }
 
-    // Een map die net aan een bibliotheek is toegevoegd, kent Jellyfin pas na een volledige scan. Zonder dit gaan
-    // alle meldingen daarvoor verloren; dit bekijkt alleen de bovenste mappen.
+    // Een map die net aan een bibliotheek is toegevoegd, kent Jellyfin pas na een volledige scan; tot dan gaan alle
+    // meldingen daarvoor verloren. Pas na het vullen: Jellyfin slaat een lege bibliotheekmap over.
     private async Task MeldMappenAanAsync(List<string> mappen, CancellationToken ct)
     {
-        if (mappen.TrueForAll(m => bibliotheek.FindByPath(m, true) != null)) return;
+        var onbekend = mappen.FindAll(m => bibliotheek.FindByPath(m, true) == null);
+        if (onbekend.Count == 0) return;
+        log.LogInformation("Nieuwe bibliotheekmap aanmelden: {Mappen}", string.Join(", ", onbekend));
         await bibliotheek.ValidateTopLibraryFolders(ct).ConfigureAwait(false);
-        foreach (var map in mappen)
-            if (bibliotheek.FindByPath(map, true) == null) log.LogWarning("{Map} hoort bij geen enkele Jellyfin-bibliotheek; voeg hem daar toe.", map);
+        foreach (var map in onbekend)
+        {
+            if (bibliotheek.FindByPath(map, true) == null)
+                log.LogWarning("{Map} hoort bij geen enkele Jellyfin-bibliotheek; voeg hem daar toe.", map);
+            else
+                monitor.ReportFileSystemChanged(map);
+        }
     }
 
     private sealed class Deel(IProgress<double> totaal, int index, int aantal) : IProgress<double>
