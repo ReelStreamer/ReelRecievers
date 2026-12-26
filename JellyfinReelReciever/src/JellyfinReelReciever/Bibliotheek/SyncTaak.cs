@@ -6,13 +6,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Logging;
 using ReelReciever.Core.Nzb;
 
 namespace JellyfinReelReciever.Bibliotheek;
 
-public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, ILibraryManager bibliotheek, DatabaseOnderhoud onderhoud, ILogger<SyncTaak> log) : IScheduledTask
+public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, ILibraryManager bibliotheek, IFileSystem bestanden, DatabaseOnderhoud onderhoud, ILogger<SyncTaak> log) : IScheduledTask
 {
     public string Name => "ReelStreamer: films en series synchroniseren";
     public string Key => "JellyfinReelRecieverSync";
@@ -81,6 +82,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
                 }
             }
             await MeldMappenAanAsync(taken.ConvertAll(t => t.Map), cancellationToken).ConfigureAwait(false);
+            foreach (var taak in taken) LeesIn(taak.Map, cancellationToken);
             if (fouten.Count == 0 && c.AlleSeries && taken[0].Db.RuimteTekort == null)
             {
                 using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
@@ -100,6 +102,15 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
             }
         }
         if (fouten.Count != 0) throw new AggregateException(fouten);
+    }
+
+    private void LeesIn(string map, CancellationToken ct)
+    {
+        var klok = Stopwatch.StartNew();
+        var aantal = Inlezer.Vul(bibliotheek, bestanden, map, ct);
+        if (aantal == 0) return;
+        log.LogInformation("In porties ingelezen: {Aantal} titels uit {Map} in {Ms} ms", aantal, map, klok.ElapsedMilliseconds);
+        monitor.ReportFileSystemChanged(map);
     }
 
     // Een map die net aan een bibliotheek is toegevoegd, kent Jellyfin pas na een volledige scan; tot dan gaan alle

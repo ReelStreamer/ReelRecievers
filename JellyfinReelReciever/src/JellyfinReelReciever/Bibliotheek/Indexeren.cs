@@ -70,7 +70,7 @@ public sealed partial class SyncDatabase
         while (Volgende() is { Count: > 0 } taken)
         {
             if (!Directory.Exists(map)) throw new NzbFout("Bibliotheekmap is niet bereikbaar.");
-            if (gedaan > 0) await Task.Delay(taken[0].Titel.Serie == null ? 2000 : 500, ct).ConfigureAwait(false);
+            if (gedaan > 0) await Task.Delay(100, ct).ConfigureAwait(false);
             var media = Budget(map);
             var opslag = Budget(datamap);
             var passend = 0;
