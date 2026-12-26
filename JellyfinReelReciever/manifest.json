@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "2026.12.26.5",
+        "changelog": "Films en series starten veel sneller: een film speelt al tijdens het downloaden. Nieuw: voorkeur voor resolutie en codec. Stoppen tijdens de film stopt ook de download. De TV-app sluit niet meer af bij series.",
+        "targetAbi": "12.2.0.0",
+        "sourceUrl": "https://github.com/ReelStreamer/ReelRecievers/releases/download/jellyfinreelreciever-v2026.12.26.5/jellyfinreelreciever_2026.12.26.5.zip",
+        "checksum": "6916455e0780eb289a99a71774b321d3",
+        "timestamp": "2026-12-26T01:08:11Z"
+      },
+      {
         "version": "2026.12.25.18",
         "changelog": "Wachtscherm verschijnt sneller op een drukke server: begint direct bij Play, kost de helft van de rekentijd en laat Jellyfin niet meer onnodig wachten.",
         "targetAbi": "12.2.0.0",
