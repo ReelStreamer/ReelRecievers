@@ -34,8 +34,9 @@ public sealed partial class SyncTests
         poster = null;
         spots = null;
         oud = fout = false;
-        server.MapGet("/api/spots/catalogus.zip", (int pagina, int aantal, string soort) =>
+        server.MapGet("/api/spots/catalogus.zip", (int pagina, int aantal, string soort, bool keuze) =>
         {
+            if (!keuze) return Results.BadRequest();
             Interlocked.Increment(ref aanvragen);
             if (oud) return Results.NotFound();
             if (fout) return Results.StatusCode(503);
@@ -135,12 +136,19 @@ public sealed partial class SyncTests
             return await db.VerwerkAsync(map.FullName, "http://jf", "test", _ => {}, default);
         }
         Assert.That(await Sync(), Is.EqualTo(1));
-        spots = [new("laag", "Serie", 1, 2, "720p"), new("hoog", "Serie", 1, 2, "1080p"),
-            new("los", "Serie", 2, 1, null), new("pakket", "Serie", 3, null, null)];
+        spots = [new("hoog", "Serie", 1, 2, "1080p"), new("los", "Serie", 2, 1, null), new("overig", "Serie", null, null, null),
+            new("pakket", "Serie", 3, 1, null) { Bestand = "Serie.S03E01.mkv" }];
         Assert.That(await Sync(), Is.EqualTo(1));
         Assert.That(await Sync(), Is.Zero);
-        Assert.That(map.GetFiles("*.strm", SearchOption.AllDirectories), Has.Length.EqualTo(2));
+        Assert.That(map.GetFiles("*.strm", SearchOption.AllDirectories), Has.Length.EqualTo(3));
         Assert.That(File.ReadAllText(Path.Combine(map.FullName, "Film1", "Season 01", "Film1 S01E02.strm")), Does.Contain("hoog"));
+        var uitPakket = Path.Combine(map.FullName, "Film1", "Season 03", "Film1 S03E01.strm");
+        Assert.That(File.ReadAllText(uitPakket), Is.EqualTo(ReelReciever.Core.Bibliotheek.SpeelAdres.Maak("http://jf", "pakket", "test", "Serie.S03E01.mkv")));
+
+        // Kiest de server een ander pakket, dan volgt het bestand.
+        spots[3] = new("nieuwer", "Serie", 3, 1, null) { Bestand = "nieuw.S03E01.mkv" };
+        Assert.That(await Sync(), Is.EqualTo(1));
+        Assert.That(File.ReadAllText(uitPakket), Does.Contain("id=nieuwer").And.EndsWith("bestand=nieuw.S03E01.mkv"));
     }
 
     [Test]

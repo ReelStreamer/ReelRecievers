@@ -119,8 +119,8 @@ public sealed partial class SyncDatabase
                     var strm = EpisodePad(pad, a);
                     Directory.CreateDirectory(Path.GetDirectoryName(strm)!);
                     var oud = werk.Vorige?.Episodes?.Find(x => x.Seizoen == a.Seizoen && x.Aflevering == a.Aflevering);
-                    await SchrijfAsync(strm, SpeelAdres.Maak(adres, a.MessageId, geheim),
-                        oud == null ? null : SpeelAdres.Maak(adres, oud.MessageId, geheim), ct).ConfigureAwait(false);
+                    await SchrijfAsync(strm, SpeelAdres.Maak(adres, a.MessageId, geheim, a.Bestand),
+                        oud == null ? null : SpeelAdres.Maak(adres, oud.MessageId, geheim, oud.Bestand), ct).ConfigureAwait(false);
                 }
                 OudeNaam.HernoemSleutels(pad);
                 var bestand = Path.Combine(pad, AlleSeries.Sleutelbestand);

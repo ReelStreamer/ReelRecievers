@@ -83,14 +83,6 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, I
             }
             await MeldMappenAanAsync(taken.ConvertAll(t => t.Map), cancellationToken).ConfigureAwait(false);
             foreach (var taak in taken) LeesIn(taak.Map, cancellationToken);
-            if (fouten.Count == 0 && c.AlleSeries && taken[0].Db.RuimteTekort == null)
-            {
-                using var client = new NzbClient(new Verbinding(c.ServerUrl.Trim(), c.Gebruiker, c.Wachtwoord, c.ApiSleutel));
-                var extra = await taken[0].Db.PakkettenAsync(client, c.Seriemap, c.JellyfinAdres, c.Geheim,
-                    monitor.ReportFileSystemChanged, cancellationToken).ConfigureAwait(false);
-                onderhoud.Nieuw(extra);
-                log.LogInformation("Uit seizoenspakketten: {Aantal} nieuwe afleveringen", extra);
-            }
         }
         finally
         {

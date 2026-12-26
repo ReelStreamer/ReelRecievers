@@ -39,6 +39,7 @@ public static class Inlezer
             {
                 if (bibliotheek.GetItemById(item.Id) != null) continue;
                 item.SetParent(folder);
+                item.Name = item.Name?.Split(" [tmdbid-")[0];     // tot de metadata binnen is, is dit de titel in beeld
                 nieuw.Add(item);
             }
             if (nieuw.Count == 0) continue;

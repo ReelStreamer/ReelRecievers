@@ -26,7 +26,7 @@ public sealed partial class NzbClient
     {
         if (aantal is < 1 or > 500) throw new ArgumentOutOfRangeException(nameof(aantal));
         var soort = series ? "series" : "films";
-        var pad = $"/api/spots/catalogus.zip?soort={soort}&pagina={pagina}&aantal={aantal}&posters=true";
+        var pad = $"/api/spots/catalogus.zip?soort={soort}&pagina={pagina}&aantal={aantal}&posters=true&keuze=true";
         using var r = await StuurAsync(HttpMethod.Get, pad, null, ct).ConfigureAwait(false);
         if (pagina == 1 && (r.StatusCode == HttpStatusCode.NotFound ||
             (r.IsSuccessStatusCode && r.Content.Headers.ContentType?.MediaType == "text/html"))) return null;

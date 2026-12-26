@@ -41,7 +41,6 @@ public sealed partial class SyncDatabase
             if (blok.Pagina > 1) Archieven++;
             var budget = Budget(datamap);
             var batch = new List<Titel>();
-            using var tx = db.BeginTransaction();
             foreach (var rij in blok.Titels)
             {
                 ct.ThrowIfCancellationRequested();
@@ -57,8 +56,8 @@ public sealed partial class SyncDatabase
                 if (max > 0 && namen.Count >= max && !namen.Contains(naam)) break;
                 if (!namen.Add(naam) && !series) continue;
                 if (series && !sleutels.Add(rij.Serie!)) continue;
-                var spots = series ? rij.Afleveringen : null;
-                var episodes = spots == null ? null : SerieVuller.Kies(spots).OrderByDescending(a => a.Datum).ToList();
+                // De server heeft al gekozen; alleen wat geen afleveringsnummer heeft valt af.
+                var episodes = series ? rij.Afleveringen?.FindAll(a => a.Seizoen != null && a.Aflevering != null) : null;
                 var nfo = rij.Nfo;
                 byte[]? nieuw = null;
                 if (bibliotheek != null && rij.Poster != null)
@@ -73,13 +72,9 @@ public sealed partial class SyncDatabase
                 }
                 var taak = new Titel(naam, rij.MessageId, rij.Serie, nfo, episodes?.Count > 0 ? episodes : null)
                     { NieuwePoster = nieuw };
-                var pakketBytes = spots?.Where(a => a.Seizoen != null && a.Aflevering == null)
-                    .Sum(a => 4096L + 6L * a.Titel.Length) ?? 0;
-                if (!Past(ref budget, DatabaseBytes(taak) + pakketBytes, datamap)) break;
+                if (!Past(ref budget, DatabaseBytes(taak), datamap)) break;
                 batch.Add(taak);
-                if (spots != null) PlanPakketten(naam, spots, tx);
             }
-            tx.Commit();
             Plan(batch);
             if (RuimteTekort != null) break;
             if (max > 0 && namen.Count >= max) break;
