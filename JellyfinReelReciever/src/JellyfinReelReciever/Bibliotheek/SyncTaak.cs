@@ -12,7 +12,7 @@ using ReelReciever.Core.Nzb;
 
 namespace JellyfinReelReciever.Bibliotheek;
 
-public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, DatabaseOnderhoud onderhoud, ILogger<SyncTaak> log) : IScheduledTask
+public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, ILibraryManager bibliotheek, DatabaseOnderhoud onderhoud, ILogger<SyncTaak> log) : IScheduledTask
 {
     public string Name => "ReelStreamer: films en series synchroniseren";
     public string Key => "JellyfinReelRecieverSync";
@@ -60,6 +60,7 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, D
             }
             if (fouten.Count != 0) throw new AggregateException(fouten);
             log.LogInformation("Fase 2 start voor Jellyfin");
+            await MeldMappenAanAsync(taken.ConvertAll(t => t.Map), cancellationToken).ConfigureAwait(false);
             progress.Report(50);
             for (var i = 0; i < taken.Count; i++)
             {
@@ -99,6 +100,16 @@ public sealed class SyncTaak(IApplicationPaths paden, ILibraryMonitor monitor, D
             }
         }
         if (fouten.Count != 0) throw new AggregateException(fouten);
+    }
+
+    // Een map die net aan een bibliotheek is toegevoegd, kent Jellyfin pas na een volledige scan. Zonder dit gaan
+    // alle meldingen daarvoor verloren; dit bekijkt alleen de bovenste mappen.
+    private async Task MeldMappenAanAsync(List<string> mappen, CancellationToken ct)
+    {
+        if (mappen.TrueForAll(m => bibliotheek.FindByPath(m, true) != null)) return;
+        await bibliotheek.ValidateTopLibraryFolders(ct).ConfigureAwait(false);
+        foreach (var map in mappen)
+            if (bibliotheek.FindByPath(map, true) == null) log.LogWarning("{Map} hoort bij geen enkele Jellyfin-bibliotheek; voeg hem daar toe.", map);
     }
 
     private sealed class Deel(IProgress<double> totaal, int index, int aantal) : IProgress<double>
